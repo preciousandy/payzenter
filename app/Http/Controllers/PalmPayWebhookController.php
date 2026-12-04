@@ -64,43 +64,103 @@ class PalmPayWebhookController extends Controller
             ?? $data['outOrderNo'] 
             ?? null;
 
-        $orderNo = $payload['orderNo'] 
-            ?? $data['orderNo'] 
-            ?? $payload['palmpayOrderNo'] 
-            ?? $data['palmpayOrderNo'] 
-            ?? $payload['order_no'] 
-            ?? $data['order_no'] 
+        $orderNo = $payload['orderNo']
+            ?? $data['orderNo']
+            ?? $payload['palmpayOrderNo']
+            ?? $data['palmpayOrderNo']
+            ?? $payload['order_no']
+            ?? $data['order_no']
+            ?? $payload['payOrderNo']
+            ?? $data['payOrderNo']
             ?? null;
 
-        $accountRef = $payload['accountReference'] 
-            ?? $data['accountReference'] 
-            ?? $payload['accountRef'] 
-            ?? $data['accountRef'] 
-            ?? $payload['reference'] 
-            ?? $data['reference'] 
+        $accountRef = $payload['accountReference']
+            ?? $data['accountReference']
+            ?? $payload['accountRef']
+            ?? $data['accountRef']
+            ?? $payload['reference']
+            ?? $data['reference']
             ?? null;
 
-        $vaNo = $payload['virtualAccountNo'] 
-            ?? $data['virtualAccountNo'] 
-            ?? $payload['accountNo'] 
-            ?? $data['accountNo'] 
-            ?? $payload['account_number'] 
-            ?? $data['account_number'] 
-            ?? $payload['virtualAccount'] 
-            ?? $data['virtualAccount'] 
+        $vaNo = $payload['virtualAccountNo']
+            ?? $data['virtualAccountNo']
+            ?? $payload['accountNo']
+            ?? $data['accountNo']
+            ?? $payload['accountNumber']
+            ?? $data['accountNumber']
+            ?? $payload['account_number']
+            ?? $data['account_number']
+            ?? $payload['virtualAccount']
+            ?? $data['virtualAccount']
+            ?? $payload['recipientAccountNo']
+            ?? $data['recipientAccountNo']
+            ?? $payload['recipientAccountNumber']
+            ?? $data['recipientAccountNumber']
+            ?? $payload['payeeAccountNo']
+            ?? $data['payeeAccountNo']
             ?? null;
 
-        $transId = $payload['transId'] 
-            ?? $data['transId'] 
-            ?? $payload['transactionId'] 
-            ?? $data['transactionId'] 
-            ?? $payload['provider_reference'] 
-            ?? $data['provider_reference'] 
+        $transId = $payload['transId']
+            ?? $data['transId']
+            ?? $payload['transactionId']
+            ?? $data['transactionId']
+            ?? $payload['provider_reference']
+            ?? $data['provider_reference']
             ?? null;
 
-        // Search for specific order transaction first (matching order numbers, references, or active pending/paying VAs)
+        $sessionId = $payload['sessionId']
+            ?? $data['sessionId']
+            ?? $payload['session_id']
+            ?? $data['session_id']
+            ?? null;
+
+        $orderId = is_scalar($orderId) ? trim((string) $orderId) : null;
+        $orderNo = is_scalar($orderNo) ? trim((string) $orderNo) : null;
+        $accountRef = is_scalar($accountRef) ? trim((string) $accountRef) : null;
+        $vaNo = is_scalar($vaNo) ? trim((string) $vaNo) : null;
+        $transId = is_scalar($transId) ? trim((string) $transId) : null;
+        $sessionId = is_scalar($sessionId) ? trim((string) $sessionId) : null;
+
+        $orderId = $orderId !== '' ? $orderId : null;
+        $orderNo = $orderNo !== '' ? $orderNo : null;
+        $accountRef = $accountRef !== '' ? $accountRef : null;
+        $vaNo = $vaNo !== '' ? $vaNo : null;
+        $transId = $transId !== '' ? $transId : null;
+        $sessionId = $sessionId !== '' ? $sessionId : null;
+
+        // 1. Check if this webhook belongs to a Dedicated Virtual Account first so we can distinguish
+        //    Dedicated VA pay-ins (where orderStatus=1 means SUCCESS and multiple transfers share the same VA/accountRef)
+        //    from Cashier/Checkout orders (where orderStatus=1 means processing and orderStatus=2 means SUCCESS).
+        $vaObj = null;
+        if ($vaNo) {
+            $vaObj = VirtualAccount::where('account_number', $vaNo)->first();
+        }
+        if (!$vaObj && $accountRef) {
+            $vaObj = VirtualAccount::where('account_reference', $accountRef)
+                ->orWhere('merchant_ref', $accountRef)
+                ->first();
+        }
+        if (!$vaObj && $vaNo) {
+            $userVa = UserVirtualAccount::where('account_number', $vaNo)->first();
+            if ($userVa) {
+                $vaObj = (object) [
+                    'user_id' => $userVa->user_id,
+                    'account_number' => $userVa->account_number,
+                    'bank_name' => $userVa->bank_name,
+                    'bank_code' => $userVa->bank_code,
+                    'account_name' => $userVa->account_name,
+                    'customer_email' => $userVa->user?->email,
+                    'customer_phone' => $userVa->user?->phone ?? $userVa->user?->contact,
+                    'provider' => 'palmpay',
+                ];
+            }
+        }
+
+        // 2. Search for an existing GatewayTransaction ONLY by unique per-transaction identifiers.
+        //    NEVER match by static virtualAccountNo or static accountReference here, because Dedicated VAs
+        //    receive many transfers over time with the same virtualAccountNo and accountReference.
         $query = GatewayTransaction::query();
-        $query->where(function ($q) use ($orderId, $orderNo, $accountRef, $transId, $vaNo) {
+        $query->where(function ($q) use ($orderId, $orderNo, $transId, $sessionId) {
             $hasCondition = false;
             if ($orderId) {
                 $q->orWhere('palmpay_order_id', $orderId)
@@ -115,16 +175,6 @@ class PalmPayWebhookController extends Controller
                   ->orWhere('reference', 'VA_TX_' . $orderNo);
                 $hasCondition = true;
             }
-            if ($accountRef) {
-                $q->orWhere('reference', $accountRef)
-                  ->orWhere('provider_reference', $accountRef)
-                  ->orWhere('palmpay_order_id', $accountRef)
-                  ->orWhere('palmpay_order_no', $accountRef);
-                if (preg_match('/^(GTW|TX)(\d+)_/i', (string) $accountRef, $matches)) {
-                    $q->orWhere('id', $matches[2]);
-                }
-                $hasCondition = true;
-            }
             if ($transId) {
                 $q->orWhere('provider_reference', $transId)
                   ->orWhere('palmpay_order_no', $transId)
@@ -132,11 +182,9 @@ class PalmPayWebhookController extends Controller
                   ->orWhere('reference', $transId);
                 $hasCondition = true;
             }
-            if ($vaNo) {
-                $q->orWhere(function ($sub) use ($vaNo) {
-                    $sub->where('bank_transfer_account', $vaNo)
-                        ->whereIn('status', ['processing', 'paying', 'unpaid', 'pending']);
-                });
+            if ($sessionId) {
+                $q->orWhere('provider_reference', $sessionId)
+                  ->orWhere('provider_transaction_id', $sessionId);
                 $hasCondition = true;
             }
 
@@ -147,16 +195,26 @@ class PalmPayWebhookController extends Controller
 
         $tx = $query->latest('id')->first();
 
-        $rawStatus = $payload['orderStatus'] 
-            ?? $data['orderStatus'] 
-            ?? $payload['paymentStatus'] 
-            ?? $data['paymentStatus'] 
-            ?? $payload['status'] 
-            ?? $data['status'] 
-            ?? $payload['respCode'] 
-            ?? $data['respCode'] 
+        // If not a Dedicated VA and still not matched, allow matching an active temporary checkout VA
+        if (!$tx && !$vaObj && $vaNo) {
+            $tx = GatewayTransaction::where('bank_transfer_account', $vaNo)
+                ->whereIn('status', ['processing', 'paying', 'unpaid', 'pending'])
+                ->latest('id')
+                ->first();
+        }
+
+        $rawStatus = $payload['orderStatus']
+            ?? $data['orderStatus']
+            ?? $payload['paymentStatus']
+            ?? $data['paymentStatus']
+            ?? $payload['status']
+            ?? $data['status']
+            ?? $payload['respCode']
+            ?? $data['respCode']
             ?? null;
-        $isCashier = ($tx !== null);
+
+        // Dedicated VA pay-ins are NOT cashier orders (unless they explicitly matched a cashier checkout_url/orderId)
+        $isCashier = ($tx !== null) && !($vaObj !== null && empty($tx->checkout_url) && empty($tx->palmpay_order_id));
         $status = $this->mapPalmPayStatus($rawStatus, $isCashier);
 
         Log::info('PalmPay webhook extracted values', [
@@ -165,131 +223,56 @@ class PalmPayWebhookController extends Controller
             'accountRef' => $accountRef,
             'vaNo' => $vaNo,
             'transId' => $transId,
+            'sessionId' => $sessionId,
+            'matched_tx_id' => $tx?->id,
+            'matched_va' => $vaObj?->account_number ?? null,
             'rawStatus' => $rawStatus,
             'mappedStatus' => $status,
             'isCashier' => $isCashier,
         ]);
 
-        // If no existing transaction matches this specific order, check if incoming deposit belongs to a Dedicated Virtual Account
-        if (!$tx) {
-            $vaObj = null;
-            if ($vaNo) {
-                $vaObj = VirtualAccount::where('account_number', $vaNo)->first();
-            }
-            if (!$vaObj && $accountRef) {
-                $vaObj = VirtualAccount::where('account_reference', $accountRef)
-                    ->orWhere('merchant_ref', $accountRef)
-                    ->first();
-            }
-            if (!$vaObj && $vaNo) {
-                $userVa = UserVirtualAccount::where('account_number', $vaNo)->first();
-                if ($userVa) {
-                    $vaObj = (object) [
-                        'user_id' => $userVa->user_id,
-                        'account_number' => $userVa->account_number,
-                        'bank_name' => $userVa->bank_name,
-                        'bank_code' => $userVa->bank_code,
-                        'account_name' => $userVa->account_name,
-                        'customer_email' => $userVa->user?->email,
-                        'customer_phone' => $userVa->user?->phone ?? $userVa->user?->contact,
-                        'provider' => 'palmpay',
-                    ];
-                }
-            }
+        // 3. If no existing transaction matches this specific transfer, create one for the matched Dedicated VA
+        if (!$tx && $vaObj) {
+            Log::info('PalmPay webhook matched Dedicated VirtualAccount', [
+                'account_number' => $vaObj->account_number,
+                'user_id' => $vaObj->user_id,
+            ]);
 
-            if ($vaObj) {
-                Log::info('PalmPay webhook matched Dedicated VirtualAccount', [
-                    'account_number' => $vaObj->account_number,
-                    'user_id' => $vaObj->user_id,
-                ]);
+            $orderAmountRaw = $payload['orderAmount']
+                ?? $data['orderAmount']
+                ?? $payload['amount']
+                ?? $data['amount']
+                ?? $payload['transAmount']
+                ?? $data['transAmount']
+                ?? $payload['paidAmount']
+                ?? $data['paidAmount']
+                ?? 0;
+            $amountKobo = (int) round(((float) $orderAmountRaw));
 
-                $orderAmountRaw = $payload['orderAmount'] ?? $data['orderAmount'] ?? $payload['amount'] ?? $data['amount'] ?? $payload['transAmount'] ?? $data['transAmount'] ?? 0;
-                $amountKobo = (int) round(((float) $orderAmountRaw));
+            $txRef = generateIncomingReference();
+            $uniqueProviderRef = $orderNo ?? $transId ?? $sessionId ?? $orderId ?? $txRef;
 
-                $existingTx = GatewayTransaction::where(function ($q) use ($orderNo, $orderId, $transId, $accountRef) {
-                    $matched = false;
-                    if (is_string($orderNo) && $orderNo !== '') {
-                        $q->where('palmpay_order_no', $orderNo)
-                          ->orWhere('provider_reference', $orderNo)
-                          ->orWhere('reference', $orderNo);
-                        $matched = true;
-                    }
-                    if (is_string($orderId) && $orderId !== '') {
-                        if ($matched) {
-                            $q->orWhere('palmpay_order_id', $orderId)
-                              ->orWhere('reference', $orderId)
-                              ->orWhere('provider_reference', $orderId);
-                        } else {
-                            $q->where('palmpay_order_id', $orderId)
-                              ->orWhere('reference', $orderId)
-                              ->orWhere('provider_reference', $orderId);
-                            $matched = true;
-                        }
-                    }
-                    if (is_string($transId) && $transId !== '') {
-                        if ($matched) {
-                            $q->orWhere('provider_reference', $transId)
-                              ->orWhere('palmpay_order_no', $transId);
-                        } else {
-                            $q->where('provider_reference', $transId)
-                              ->orWhere('palmpay_order_no', $transId);
-                            $matched = true;
-                        }
-                    }
-                    if (is_string($accountRef) && $accountRef !== '') {
-                        if ($matched) {
-                            $q->orWhere('reference', $accountRef)
-                              ->orWhere('provider_reference', $accountRef);
-                        } else {
-                            $q->where('reference', $accountRef)
-                              ->orWhere('provider_reference', $accountRef);
-                            $matched = true;
-                        }
-                    }
-                    if (!$matched) {
-                        $q->whereRaw('1 = 0');
-                    }
-                })->latest('id')->first();
-
-                // If not matched by identifiers, check if an active pending/paying transaction exists for this merchant and amount
-                if (!$existingTx) {
-                    $existingTx = GatewayTransaction::where('merchant_id', $vaObj->user_id)
-                        ->where(function ($q) use ($vaObj) {
-                            $q->where('bank_transfer_account', $vaObj->account_number)
-                              ->orWhereNull('bank_transfer_account');
-                        })
-                        ->whereIn('status', ['processing', 'paying', 'unpaid', 'pending'])
-                        ->where('amount', $amountKobo)
-                        ->latest('id')
-                        ->first();
-                }
-
-                if (!$existingTx) {
-                    $txRef = generateIncomingReference();
-                    $tx = GatewayTransaction::create([
-                        'merchant_id' => $vaObj->user_id,
-                        'reference' => $txRef,
-                        'amount' => $amountKobo,
-                        'fee' => 0,
-                        'currency' => 'NGN',
-                        'status' => 'pending', // Will be updated to success below to trigger wallet credit & webhook
-                        'method' => 'transfer',
-                        'provider' => 'palmpay',
-                        'provider_reference' => $orderNo ?? $accountRef ?? $vaNo,
-                        'bank_transfer_account' => $vaObj->account_number,
-                        'bank_transfer_bank' => $vaObj->bank_name,
-                        'bank_transfer_name' => $vaObj->account_name,
-                        'customer_email' => $vaObj->customer_email,
-                        'customer_phone' => $vaObj->customer_phone,
-                        'customer_name' => $vaObj->account_name,
-                        'palmpay_order_id' => is_string($orderId) && $orderId !== '' ? $orderId : null,
-                        'palmpay_order_no' => is_string($orderNo) && $orderNo !== '' ? $orderNo : null,
-                        'raw_provider_webhook' => $request->all(),
-                    ]);
-                } else {
-                    $tx = $existingTx;
-                }
-            }
+            $tx = GatewayTransaction::create([
+                'merchant_id' => $vaObj->user_id,
+                'reference' => $txRef,
+                'amount' => $amountKobo,
+                'fee' => 0,
+                'currency' => 'NGN',
+                'status' => 'pending', // Will be updated to success below to trigger wallet credit & webhook
+                'method' => 'transfer',
+                'provider' => 'palmpay',
+                'provider_reference' => Str::limit((string) $uniqueProviderRef, 64, ''),
+                'provider_transaction_id' => $sessionId ? Str::limit($sessionId, 64, '') : ($transId ? Str::limit($transId, 64, '') : null),
+                'bank_transfer_account' => Str::limit((string) $vaObj->account_number, 20, ''),
+                'bank_transfer_bank' => Str::limit((string) ($vaObj->bank_name ?? 'PalmPay'), 100, ''),
+                'bank_transfer_name' => Str::limit((string) ($vaObj->account_name ?? ''), 100, ''),
+                'customer_email' => $vaObj->customer_email,
+                'customer_phone' => $vaObj->customer_phone,
+                'customer_name' => $vaObj->account_name,
+                'palmpay_order_id' => $orderId ? Str::limit($orderId, 32, '') : null,
+                'palmpay_order_no' => $orderNo ? Str::limit($orderNo, 64, '') : null,
+                'raw_provider_webhook' => $request->all(),
+            ]);
         }
 
         if ($tx) {
@@ -301,14 +284,14 @@ class PalmPayWebhookController extends Controller
                     'tx_id' => $tx->id,
                     'tx_ref' => $tx->reference,
                 ]);
-                return response()->json(['respCode' => '00000000', 'respMsg' => 'success'], 200);
+                return response('success', 200);
             }
 
             $tx->update([
                 'status' => $status !== 'unknown' ? $status : $tx->status,
                 'paid_at' => ($status === 'success') ? ($tx->paid_at ?? now()) : $tx->paid_at,
-                'palmpay_order_id' => is_string($orderId) && $orderId !== '' ? $orderId : $tx->palmpay_order_id,
-                'palmpay_order_no' => is_string($orderNo) && $orderNo !== '' ? $orderNo : $tx->palmpay_order_no,
+                'palmpay_order_id' => $orderId ? Str::limit($orderId, 32, '') : $tx->palmpay_order_id,
+                'palmpay_order_no' => $orderNo ? Str::limit($orderNo, 64, '') : $tx->palmpay_order_no,
                 'raw_provider_webhook' => $request->all(),
             ]);
 
@@ -356,22 +339,24 @@ class PalmPayWebhookController extends Controller
             Log::warning('PalmPay webhook no matching GatewayTransaction or VirtualAccount found', ['payload' => $payload]);
         }
 
-        $transferQuery = Transfer::query();
-        if (is_string($orderId) && $orderId !== '') {
-            $transferQuery->where('reference', $orderId);
-        }
-        if (is_string($orderNo) && $orderNo !== '') {
-            if (is_string($orderId) && $orderId !== '') {
-                $transferQuery->orWhere('transfer_id', $orderNo);
-            } else {
-                $transferQuery->where('transfer_id', $orderNo);
+        if ($orderId || $orderNo) {
+            $transferQuery = Transfer::query();
+            if ($orderId) {
+                $transferQuery->where('reference', $orderId);
             }
-        }
+            if ($orderNo) {
+                if ($orderId) {
+                    $transferQuery->orWhere('transfer_id', $orderNo);
+                } else {
+                    $transferQuery->where('transfer_id', $orderNo);
+                }
+            }
 
-        $transfer = $transferQuery->first();
+            $transfer = $transferQuery->first();
 
-        if ($transfer) {
-            $this->applyTransferStatus($transfer, $this->mapPalmPayTransferStatus($rawStatus), $request->all());
+            if ($transfer) {
+                $this->applyTransferStatus($transfer, $this->mapPalmPayTransferStatus($rawStatus), $request->all());
+            }
         }
 
         return response('success', 200);
