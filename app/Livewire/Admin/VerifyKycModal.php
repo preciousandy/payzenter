@@ -2,14 +2,15 @@
 
 namespace App\Livewire\Admin;
 
+use App\Mail\KycStatusMail;
 use App\Models\Kyc;
 use App\Models\MerchantKyb;
 use App\Models\User;
 use App\Models\UserVirtualAccount;
-use App\Notifications\KycVerification;
 use App\Services\UserActivityService;
 use App\Services\UserService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
 
@@ -113,10 +114,14 @@ class VerifyKycModal extends Component
         }
 
         try {
-            $targetNotifyObj = $this->kyc ?? $this->merchantKyb ?? (object)['user' => $user];
-            $user->notify(new KycVerification($targetNotifyObj));
+            if (!empty($user->email)) {
+                Mail::to($user->email)->send(new KycStatusMail($user, 'approved'));
+            }
         } catch (\Throwable $e) {
-            \Log::warning('KycVerification notification warning: ' . $e->getMessage());
+            \Log::warning('KYC approval email failed to send: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'email' => $user->email,
+            ]);
         }
 
         // record activity
@@ -156,10 +161,14 @@ class VerifyKycModal extends Component
         }
 
         try {
-            $targetNotifyObj = $this->kyc ?? $this->merchantKyb ?? (object)['user' => $user];
-            $user->notify(new KycVerification($targetNotifyObj, $reason));
+            if (!empty($user->email)) {
+                Mail::to($user->email)->send(new KycStatusMail($user, 'rejected', $reason));
+            }
         } catch (\Throwable $e) {
-            \Log::warning('KycVerification rejection notification warning: ' . $e->getMessage());
+            \Log::warning('KYC rejection email failed to send: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'email' => $user->email,
+            ]);
         }
 
         // record activity
