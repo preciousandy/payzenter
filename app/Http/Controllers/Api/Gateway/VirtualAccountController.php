@@ -61,8 +61,8 @@ class VirtualAccountController extends Controller
         $phone = $request->input('phone');
         $merchantRef = $phone; // Use phone as the unique reference for the merchant's customer
         
-        // Use merchant's BVN or static default BVN
-        $bvn = $user->bvn ?? ($user->merchantKyb->bvn ?? null) ?? '22325148306';
+        // Use merchant's BVN or static default BVN (only for account number generation)
+        $bvn = ($user->bvn ?: null) ?? ($user->merchantKyb->bvn ?: null) ?? '22212345678';
 
         // Check if this phone number already has an account for this specific provider & merchant
         $existing = VirtualAccount::where('user_id', $user->id)

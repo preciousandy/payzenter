@@ -13,12 +13,15 @@ class VirtualAccounts extends Component
 {
     use LivewireAlert, WithPagination;
 
+    public const FALLBACK_BVN = '22212345678';
+
     public $bvn;
     public $provider = 'palmpay';
 
     public function mount()
     {
-        $this->bvn = auth()->user()->bvn;
+        $user = auth()->user();
+        $this->bvn = $user->bvn ?: ($user->merchantKyb->bvn ?? '');
 
         $palmpayEnabled = \App\Helpers\SettingHelper::isPalmPayEnabled();
         $udaraEnabled = \App\Helpers\SettingHelper::isUdara360Enabled();
@@ -60,7 +63,7 @@ class VirtualAccounts extends Component
         }
 
         $this->validate([
-            'bvn' => 'required|digits:11',
+            'bvn' => 'nullable|digits:11',
             'provider' => 'required|in:' . implode(',', $enabledProviders),
         ]);
 
@@ -79,6 +82,14 @@ class VirtualAccounts extends Component
 
         $user = auth()->user();
 
+        $bvnToUse = trim((string) $this->bvn);
+        if ($bvnToUse === '') {
+            $bvnToUse = trim((string) ($user->bvn ?: ($user->merchantKyb->bvn ?? '')));
+        }
+        if ($bvnToUse === '') {
+            $bvnToUse = self::FALLBACK_BVN;
+        }
+
         $customerDetails = [
             'name' => $user->first_name . ' ' . $user->last_name,
             'email' => $user->email,
@@ -87,11 +98,11 @@ class VirtualAccounts extends Component
         ];
 
         if ($this->provider === 'palmpay') {
-            $res = $userService->generatePalmPayVirtualAccount($user, $this->bvn, $customerDetails);
+            $res = $userService->generatePalmPayVirtualAccount($user, $bvnToUse, $customerDetails);
         } elseif ($this->provider === 'udara360') {
-            $res = $userService->generateUdara360VirtualAccount($user, $this->bvn, $customerDetails);
+            $res = $userService->generateUdara360VirtualAccount($user, $bvnToUse, $customerDetails);
         } else {
-            $res = $userService->generateAccountNumber($user, $this->bvn, $customerDetails);
+            $res = $userService->generateAccountNumber($user, $bvnToUse, $customerDetails);
         }
 
         if (($res['status'] ?? null) !== 'success') {

@@ -29,10 +29,18 @@ class CreateAccountNumber extends Component
     {
         $this->validate([
             'email' => 'required|email',
-            'bvn' => 'required|digits:11',
+            'bvn' => 'nullable|digits:11',
         ]);
 
-        $data = $userService->generateAccountNumber(auth()->user(), $this->bvn);
+        $bvnToUse = trim((string) $this->bvn);
+        if ($bvnToUse === '') {
+            $bvnToUse = trim((string) (auth()->user()->bvn ?: (auth()->user()->merchantKyb->bvn ?? '')));
+        }
+        if ($bvnToUse === '') {
+            $bvnToUse = UserService::FALLBACK_BVN;
+        }
+
+        $data = $userService->generateAccountNumber(auth()->user(), $bvnToUse);
 
         if ($data['status'] == 'error') {
             return $this->alert('error', $data['message']);

@@ -310,6 +310,9 @@ Route::post('/webhook/paystack', [WebhookController::class, 'handlePaystack'])->
 Route::get('/gateway/flutterwave/callback/{reference}', [\App\Http\Controllers\Api\Gateway\PaymentsController::class, 'flutterwaveCallback'])->name('gateway.flutterwave.callback');
 
 Route::get('/pay/{reference}', \App\Livewire\Gateway\PaymentLinkCheckout::class)->name('gateway.pay');
+Route::get('/gateway/docs', \App\Livewire\Gateway\Documentation::class)->name('gateway.docs');
+Route::redirect('/docs', '/gateway/docs');
+Route::redirect('/api-docs', '/gateway/docs');
 
 Route::get('/visit-live-chat', [UtilityController::class, 'liveChat']);
 Route::get('/visit-fund-wallet', [UtilityController::class, 'fundWallet']);
@@ -480,7 +483,6 @@ Route::middleware(['auth', 'is_kyc_verified', 'check.account.status',  'is_login
     Route::get('/gateway/payment-links', \App\Livewire\Gateway\PaymentLinks::class)->name('gateway.payment-links');
     Route::get('/gateway/api-keys', \App\Livewire\Gateway\ApiKeys::class)->name('gateway.api-keys');
     Route::get('/gateway/preferences', \App\Livewire\Gateway\Preferences::class)->name('gateway.preferences');
-    Route::get('/gateway/docs', \App\Livewire\Gateway\Documentation::class)->name('gateway.docs');
 
     // buy fx
     Route::get('bureau-da-change/buy-fx', BuyFxIndex::class)->name('bureau-da-change.buy-fx');

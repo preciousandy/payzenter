@@ -47,7 +47,7 @@ class PaymentsController extends Controller
         $data = $validator->validated();
 
         $merchantUser = $request->user();
-        $merchantBvn = $merchantUser->bvn ?? ($merchantUser->merchantKyb->bvn ?? null) ?? ($data['bvn'] ?? null) ?? '22325148306';
+        $merchantBvn = ($merchantUser->bvn ?: null) ?? ($merchantUser->merchantKyb->bvn ?: null) ?? (!empty($data['bvn']) ? $data['bvn'] : null) ?? '22212345678';
 
         $amountKobo = (int) round(((float) $data['amount']) * 100);
         if ($amountKobo < 10000) {

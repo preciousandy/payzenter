@@ -9,6 +9,7 @@
 
             <li><a href="{{route('welcome')}}" @class(['font-medium p-2', 'text-primary border-b-4  border-primary'=> request()->routeIs('welcome')])>Home</a></li>
             <li><a href="{{route('about-us')}}" @class(['font-medium p-2', 'text-primary border-b-4  border-primary'=> request()->routeIs('about-us')])>About Us</a></li>
+            <li><a href="{{route('gateway.docs')}}" @class(['font-medium p-2', 'text-primary border-b-4  border-primary'=> request()->routeIs('gateway.docs')])>API Docs</a></li>
             <li><a href="{{route('contact-us')}}" @class(['font-medium p-2', 'text-primary border-b-4  border-primary'=> request()->routeIs('contact-us')])>Contact Us</a></li>
 
         </ul>
@@ -53,6 +54,8 @@
                             <li><a href="{{route('welcome')}}" class="block py-3 px-4 text-gray-800 hover:bg-indigo-100 hover:text-primary rounded-md font-medium hover:font-semibold">Home</a></li>
 
                             <li><a href="{{route('about-us')}}" class="block py-3 px-4 text-gray-800 hover:bg-indigo-100 hover:text-primary rounded-md font-medium hover:font-semibold">About Us</a></li>
+
+                            <li><a href="{{route('gateway.docs')}}" class="block py-3 px-4 text-gray-800 hover:bg-indigo-100 hover:text-primary rounded-md font-medium hover:font-semibold">API Docs</a></li>
 
                             <li><a href="{{route('contact-us')}}" class="block py-3 px-4 text-gray-800 hover:bg-indigo-100 hover:text-primary rounded-md font-medium hover:font-semibold">Contact Us</a></li>
                         </ul>

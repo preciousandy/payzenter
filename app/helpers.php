@@ -672,7 +672,7 @@ function createFlutterwaveVirtualAccount(array $details): array
     }
 
     $email = $details['email'] ?? 'customer' . time() . '@payzenter.local';
-    $bvn = $details['bvn'] ?? '22325148306';
+    $bvn = !empty($details['bvn']) ? $details['bvn'] : '22212345678';
     $txRef = $details['merchant_ref'] ?? ('flw_va_' . time() . '_' . bin2hex(random_bytes(4)));
     $narration = $details['narration'] ?? ('PayZenter ' . ($details['firstname'] ?? 'Customer'));
     $isPermanent = $details['is_permanent'] ?? false;

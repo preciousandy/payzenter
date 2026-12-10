@@ -98,8 +98,8 @@
                     </div>
 
                     <div>
-                        <x-input-label value="BVN (Verification)" class="text-xs font-semibold text-gray-700" />
-                        <x-text-input wire:model.defer="bvn" placeholder="Enter 11-digit BVN" class="w-full mt-1 font-mono text-sm" />
+                        <x-input-label value="BVN (Optional if not submitted)" class="text-xs font-semibold text-gray-700" />
+                        <x-text-input wire:model.defer="bvn" placeholder="Enter 11-digit BVN (or leave blank)" class="w-full mt-1 font-mono text-sm" />
                         <x-input-error :messages="$errors->get('bvn')" class="mt-1" />
                     </div>
 
