@@ -33,6 +33,7 @@ class VirtualAccountController extends Controller
             'name' => 'required|string|max:100',
             'phone' => 'required|string|max:15',
             'email' => 'nullable|email|max:100',
+            'bvn' => 'nullable|digits:11',
             'provider' => 'nullable|string|in:' . implode(',', $enabledProviders),
         ], [
             'provider.in' => 'The selected provider is invalid or currently disabled.',
@@ -61,8 +62,8 @@ class VirtualAccountController extends Controller
         $phone = $request->input('phone');
         $merchantRef = $phone; // Use phone as the unique reference for the merchant's customer
         
-        // Use merchant's BVN or static default BVN (only for account number generation)
-        $bvn = ($user->bvn ?: null) ?? ($user->merchantKyb->bvn ?: null) ?? '22212345678';
+        // Use submitted BVN if provided, otherwise fall back to 22212345678 for account number generation
+        $bvn = $request->filled('bvn') ? trim((string) $request->input('bvn')) : UserService::FALLBACK_BVN;
 
         // Check if this phone number already has an account for this specific provider & merchant
         $existing = VirtualAccount::where('user_id', $user->id)

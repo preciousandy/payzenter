@@ -10,9 +10,16 @@ class UserService
 {
     public const FALLBACK_BVN = '22212345678';
 
+    private function resolveBvn($bvn): string
+    {
+        $digits = preg_replace('/\D/', '', (string) $bvn);
+
+        return strlen($digits) === 11 ? $digits : self::FALLBACK_BVN;
+    }
+
     public function generateAccountNumber(User $user, $bvn, $customerDetails = [])
     {
-        $bvn = trim((string) $bvn) !== '' ? trim((string) $bvn) : self::FALLBACK_BVN;
+        $bvn = $this->resolveBvn($bvn);
         $abbr = getCompanyAbbreviation();
         $email = $customerDetails['email'] ?? $user->email;
         $name = $customerDetails['name'] ?? ($user->first_name . " " . $user->last_name);
@@ -55,7 +62,7 @@ class UserService
     public function generatePalmPayVirtualAccount(User $user, $bvn, $customerDetails = [])
     {
         try {
-            $bvn = trim((string) $bvn) !== '' ? trim((string) $bvn) : self::FALLBACK_BVN;
+            $bvn = $this->resolveBvn($bvn);
             $abbr = getCompanyAbbreviation();
             $palmPay = new PalmPayService();
             $customerName = $customerDetails['name'] ?? ($user->first_name . ' ' . $user->last_name);
@@ -79,24 +86,14 @@ class UserService
                 $baseVaPayload['phoneNumber'] = $phone;
             }
 
-            $identityStrategies = [];
+            // PalmPay V2.0 /api/v2/virtual/account/label/create requires identityType = 'personal' with an 11-digit BVN
+            $identityStrategies = [
+                ['identityType' => 'personal', 'licenseNumber' => $bvn],
+            ];
 
-            if (!empty($bvn)) {
-                $identityStrategies[] = ['identityType' => 'bvn', 'licenseNumber' => (string) $bvn];
-                $identityStrategies[] = ['identityType' => 'BVN', 'licenseNumber' => (string) $bvn];
-                $identityStrategies[] = ['identityType' => 'personal', 'licenseNumber' => (string) $bvn];
+            if ($bvn !== self::FALLBACK_BVN) {
+                $identityStrategies[] = ['identityType' => 'personal', 'licenseNumber' => self::FALLBACK_BVN];
             }
-
-            $identityStrategies[] = []; // empty strategy (no identityType)
-
-            if (!empty($phone)) {
-                $digits = preg_replace('/\D/', '', $phone);
-                if ($digits !== '') {
-                    $identityStrategies[] = ['identityType' => 'phone', 'licenseNumber' => $digits];
-                }
-            }
-
-            $identityStrategies[] = ['identityType' => 'email', 'licenseNumber' => $email];
 
             $lastError = null;
             foreach ($identityStrategies as $strat) {
@@ -127,7 +124,7 @@ class UserService
     public function generateUdara360VirtualAccount(User $user, $bvn, $customerDetails = [])
     {
         try {
-            $bvn = trim((string) $bvn) !== '' ? trim((string) $bvn) : self::FALLBACK_BVN;
+            $bvn = $this->resolveBvn($bvn);
             $abbr = getCompanyAbbreviation();
             $udaraService = new Udara360Service();
 
