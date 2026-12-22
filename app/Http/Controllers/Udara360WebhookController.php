@@ -209,33 +209,39 @@ class Udara360WebhookController extends Controller
                 ]);
             }
 
-            // Credit user wallet
-            $netAmountNgn = max(0, $amountNgn - $chargeNgn);
-            $user->increment('wallet_balance', $amountNgn);
-
-            // Record transaction logs
-            $user->transactions()->create([
-                'amount' => $amountNgn,
-                'type' => UserTransaction::TYPE_CREDIT,
-                'status' => UserTransaction::STATUS_SUCCESSFUL,
-                'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                'message' => "₦" . number_format($amountNgn, 2) . " received via Udara360 virtual account from {$senderName}",
-                'reference' => $txRef,
-            ]);
+            // Debit platform charges FIRST, then credit ONLY the net amount to merchant wallet
+            $netAmountNgn = round(max(0, $amountNgn - $chargeNgn), 2);
+            $txRefForLog = $tx->reference;
 
             if ($chargeNgn > 0) {
-                $user->decrement('wallet_balance', $chargeNgn);
-
                 $user->transactions()->create([
                     'amount' => $chargeNgn,
                     'type' => UserTransaction::TYPE_DEBIT,
                     'status' => UserTransaction::STATUS_SUCCESSFUL,
                     'source' => UserTransaction::SOURCE_BANK_TRANSFER,
                     'message' => "₦" . number_format($chargeNgn, 2) . " virtual account charge deducted",
-                    'reference' => $txRef . '_fee',
+                    'reference' => $txRefForLog . '_fee',
                     'fee' => $chargeNgn,
                 ]);
             }
+
+            if ($netAmountNgn > 0) {
+                $user->increment('wallet_balance', $netAmountNgn);
+            }
+
+            $creditMsg = $chargeNgn > 0
+                ? "₦" . number_format($netAmountNgn, 2) . " settled via Udara360 virtual account from {$senderName} (Gross: ₦" . number_format($amountNgn, 2) . ", Charge: ₦" . number_format($chargeNgn, 2) . ")"
+                : "₦" . number_format($netAmountNgn, 2) . " received via Udara360 virtual account from {$senderName}";
+
+            $user->transactions()->create([
+                'amount' => $netAmountNgn,
+                'type' => UserTransaction::TYPE_CREDIT,
+                'status' => UserTransaction::STATUS_SUCCESSFUL,
+                'source' => UserTransaction::SOURCE_BANK_TRANSFER,
+                'message' => $creditMsg,
+                'reference' => $txRefForLog,
+                'fee' => $chargeNgn,
+            ]);
 
             DB::commit();
 

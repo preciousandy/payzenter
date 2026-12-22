@@ -8,6 +8,7 @@ use App\Models\UserTransaction;
 use App\Models\UserVirtualAccount;
 use App\Models\VirtualAccount;
 use App\Services\GatewayWebhookService;
+use App\Services\MerchantSettlementService;
 use App\Services\PalmPayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -251,12 +252,15 @@ class PalmPayWebhookController extends Controller
 
             $txRef = generateIncomingReference();
             $uniqueProviderRef = $orderNo ?? $transId ?? $sessionId ?? $orderId ?? $txRef;
+            $settlementService = app(MerchantSettlementService::class);
+            $chargeBreakdown = $settlementService->calculateCharges($amountKobo, true);
 
             $tx = GatewayTransaction::create([
                 'merchant_id' => $vaObj->user_id,
                 'reference' => $txRef,
                 'amount' => $amountKobo,
-                'fee' => 0,
+                'fee' => $chargeBreakdown['charge_kobo'],
+                'charge_mode' => 'merchant',
                 'currency' => 'NGN',
                 'status' => 'pending', // Will be updated to success below to trigger wallet credit & webhook
                 'method' => 'transfer',
@@ -296,44 +300,13 @@ class PalmPayWebhookController extends Controller
             ]);
 
             if ($status === 'success' && $previousStatus !== 'success') {
-                DB::transaction(function () use ($tx) {
-                    $amountNgn = $tx->amount / 100;
-                    $chargeKobo = $tx->fee;
-                    $chargeNgn = $chargeKobo / 100;
-
-                    $merchant = $tx->merchant;
-                    if ($merchant) {
-                        $merchant->wallet_balance += $amountNgn;
-                        if ($tx->charge_mode === 'merchant') {
-                            $merchant->wallet_balance -= $chargeNgn;
-                        }
-                        $merchant->save();
-
-                        $merchant->transactions()->create([
-                            'amount' => $amountNgn,
-                            'type' => UserTransaction::TYPE_CREDIT,
-                            'status' => UserTransaction::STATUS_SUCCESSFUL,
-                            'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                            'message' => 'Gateway payment received: ₦' . number_format($amountNgn, 2),
-                            'reference' => $tx->reference,
-                        ]);
-
-                        if ($chargeNgn > 0 && $tx->charge_mode === 'merchant') {
-                            $merchant->transactions()->create([
-                                'amount' => $chargeNgn,
-                                'type' => UserTransaction::TYPE_DEBIT,
-                                'status' => UserTransaction::STATUS_SUCCESSFUL,
-                                'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                                'message' => 'Gateway payment charge: ₦' . number_format($chargeNgn, 2),
-                                'reference' => $tx->reference,
-                                'fee' => $chargeNgn,
-                            ]);
-                        }
-                    }
-                });
+                app(MerchantSettlementService::class)->creditMerchantAfterCharges(
+                    $tx->fresh(),
+                    $vaObj !== null
+                );
 
                 $webhooks->dispatch($tx->fresh(), 'payment.success');
-                Log::info('PalmPay webhook successfully credited merchant balance & dispatched webhook', ['tx_ref' => $tx->reference]);
+                Log::info('PalmPay webhook deducted charges, credited net merchant balance & dispatched webhook', ['tx_ref' => $tx->reference]);
             }
         } else {
             Log::warning('PalmPay webhook no matching GatewayTransaction or VirtualAccount found', ['payload' => $payload]);

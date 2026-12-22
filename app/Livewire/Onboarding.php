@@ -175,7 +175,7 @@ class Onboarding extends Component
             return 5;
         }
 
-        $hasDocs = $kyb->business_resolution_path && $kyb->company_profile_path && $kyb->status_report_path && $kyb->business_address_verification_path && $kyb->cac_registration_number;
+        $hasDocs = $kyb->status_report_path && $kyb->business_address_verification_path && $kyb->cac_registration_number;
         if ($hasDocs) {
             return 5;
         }
@@ -532,8 +532,6 @@ class Onboarding extends Component
     {
         $rules = [
             'cac_registration_number' => 'required|string|max:100',
-            'business_resolution_upload' => $this->business_resolution_path ? 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png' : 'required|file|max:10240|mimes:pdf,jpg,jpeg,png',
-            'company_profile_upload' => $this->company_profile_path ? 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png' : 'required|file|max:10240|mimes:pdf,jpg,jpeg,png',
             'status_report_upload' => $this->status_report_path ? 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png' : 'required|file|max:10240|mimes:pdf,jpg,jpeg,png',
             'business_address_verification_upload' => $this->business_address_verification_path ? 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png' : 'required|file|max:10240|mimes:pdf,jpg,jpeg,png',
         ];
@@ -542,12 +540,6 @@ class Onboarding extends Component
 
         $kyb = MerchantKyb::firstOrCreate(['user_id' => auth()->id()]);
 
-        if ($this->business_resolution_upload) {
-            $this->business_resolution_path = $this->business_resolution_upload->store('kyb', ['disk' => 'public']);
-        }
-        if ($this->company_profile_upload) {
-            $this->company_profile_path = $this->company_profile_upload->store('kyb', ['disk' => 'public']);
-        }
         if ($this->status_report_upload) {
             $this->status_report_path = $this->status_report_upload->store('kyb', ['disk' => 'public']);
         }
@@ -557,8 +549,6 @@ class Onboarding extends Component
 
         $kyb->update([
             'cac_registration_number' => $data['cac_registration_number'],
-            'business_resolution_path' => $this->business_resolution_path,
-            'company_profile_path' => $this->company_profile_path,
             'status_report_path' => $this->status_report_path,
             'business_address_verification_path' => $this->business_address_verification_path,
         ]);

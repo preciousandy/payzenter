@@ -9,7 +9,7 @@
     x-on:open-sample.window="sampleUrl = $event.detail.url; sampleTitle = $event.detail.title; showSampleModal = true"
     class="bg-gray-50 min-h-screen px-4 py-8"
 >
-    <x-loading-spinner wire:target="submitStep1,submitStep2,verifySettlementAccount,submitStep3,submitStep4,nextPinStage,completeOnboarding,identity_document_upload,proof_of_address_upload,business_logo_upload,business_resolution_upload,company_profile_upload,status_report_upload,business_address_verification_upload" />
+    <x-loading-spinner wire:target="submitStep1,submitStep2,verifySettlementAccount,submitStep3,submitStep4,nextPinStage,completeOnboarding,identity_document_upload,proof_of_address_upload,business_logo_upload,status_report_upload,business_address_verification_upload" />
 
     <div class="max-w-3xl mx-auto">
         <!-- Top bar with Back to Dashboard link -->
@@ -480,26 +480,8 @@
                     <x-input-error :messages="$errors->get('cac_registration_number')" class="mt-1" />
                 </div>
 
-                <!-- 4 Document Upload Palates -->
+                <!-- 2 Document Upload Palates -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-                    <x-file-upload-palate 
-                        wireModel="business_resolution_upload" 
-                        :existingPath="$business_resolution_path" 
-                        label="Business Resolution" 
-                        hint="Board or proprietorship resolution authorizing account opening (PDF, JPG, PNG up to 10MB)"
-                        :sampleUrl="$sampleUrls['business_resolution']"
-                        :required="empty($business_resolution_path)"
-                    />
-
-                    <x-file-upload-palate 
-                        wireModel="company_profile_upload" 
-                        :existingPath="$company_profile_path" 
-                        label="Company Profile" 
-                        hint="Overview of your company operations and services (PDF, JPG, PNG up to 10MB)"
-                        :sampleUrl="$sampleUrls['company_profile']"
-                        :required="empty($company_profile_path)"
-                    />
-
                     <x-file-upload-palate 
                         wireModel="status_report_upload" 
                         :existingPath="$status_report_path" 

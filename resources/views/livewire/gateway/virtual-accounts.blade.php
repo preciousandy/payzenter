@@ -1,9 +1,9 @@
 <div class="p-4 max-w-7xl mx-auto space-y-6">
     <x-loading-spinner wire:target="generate" />
 
-    <!-- Top Card: Dedicated Merchant Virtual Account -->
+    <!-- Top Card: Virtual Bank Accounts Header -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4 mb-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Virtual Bank Accounts</h2>
                 <p class="text-sm text-gray-500 mt-0.5">Dedicated virtual bank accounts for accepting payments and bank transfers</p>
@@ -26,89 +26,6 @@
                         Virtual Accounts Disabled by Admin
                     </span>
                 @endif
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Current Main Merchant Account -->
-            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 relative overflow-hidden">
-                <div class="flex items-center justify-between mb-4">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Merchant Primary Account</span>
-                    @if($virtualAccount)
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Active</span>
-                    @endif
-                </div>
-
-                @if($virtualAccount)
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center py-1 border-b border-slate-200/60">
-                            <span class="text-xs text-slate-500 font-medium">Bank</span>
-                            <span class="text-sm font-bold text-slate-900">{{ $virtualAccount->bank_name }}</span>
-                        </div>
-                        <div class="flex justify-between items-center py-1 border-b border-slate-200/60">
-                            <span class="text-xs text-slate-500 font-medium">Account Number</span>
-                            <div class="flex items-center gap-2">
-                                <span class="text-base font-extrabold text-indigo-900 tracking-wide font-mono">{{ $virtualAccount->account_number }}</span>
-                                <button onclick="navigator.clipboard.writeText('{{ $virtualAccount->account_number }}'); alert('Account number copied!');" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded transition">Copy</button>
-                            </div>
-                        </div>
-                        <div class="flex justify-between items-center py-1">
-                            <span class="text-xs text-slate-500 font-medium">Account Name</span>
-                            <span class="text-sm font-semibold text-slate-800">{{ $virtualAccount->account_name }}</span>
-                        </div>
-                    </div>
-                @else
-                    <div class="py-6 text-center text-sm text-slate-500">
-                        <svg class="w-8 h-8 mx-auto text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
-                        No dedicated merchant virtual account generated yet.
-                    </div>
-                @endif
-            </div>
-
-            <!-- Generate New Virtual Account Form -->
-            <div class="border border-gray-200 rounded-2xl p-5 bg-white">
-                <div class="font-bold text-gray-900 text-base mb-3">Generate Dedicated Account</div>
-                
-                <div class="space-y-4">
-                    <div>
-                        <x-input-label value="Select Provider" class="text-xs font-semibold text-gray-700" />
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1.5">
-                            @if($palmpayEnabled)
-                                <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $provider === 'palmpay' ? 'border-emerald-600 bg-emerald-50/50 text-emerald-900 font-semibold' : 'border-gray-200 text-gray-700 hover:border-gray-300' }}">
-                                    <input type="radio" wire:model.live="provider" value="palmpay" class="text-emerald-600 focus:ring-emerald-500">
-                                    <span>PalmPay</span>
-                                </label>
-                            @endif
-                            @if($udaraEnabled)
-                                <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $provider === 'udara360' ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 font-semibold' : 'border-gray-200 text-gray-700 hover:border-gray-300' }}">
-                                    <input type="radio" wire:model.live="provider" value="udara360" class="text-indigo-600 focus:ring-indigo-500">
-                                    <span>Udara360</span>
-                                </label>
-                            @endif
-                            @if($flwEnabled)
-                                <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $provider === 'flutterwave' ? 'border-amber-600 bg-amber-50/50 text-amber-900 font-semibold' : 'border-gray-200 text-gray-700 hover:border-gray-300' }}">
-                                    <input type="radio" wire:model.live="provider" value="flutterwave" class="text-amber-600 focus:ring-amber-500">
-                                    <span>Flutterwave</span>
-                                </label>
-                            @endif
-                        </div>
-                        @if(!$palmpayEnabled && !$udaraEnabled && !$flwEnabled)
-                            <div class="text-xs text-rose-500 mt-1 font-medium">All virtual account providers are currently disabled by administrator.</div>
-                        @endif
-                    </div>
-
-                    <div>
-                        <x-input-label value="BVN (Optional if not submitted)" class="text-xs font-semibold text-gray-700" />
-                        <x-text-input wire:model.defer="bvn" placeholder="Enter 11-digit BVN (or leave blank)" class="w-full mt-1 font-mono text-sm" />
-                        <x-input-error :messages="$errors->get('bvn')" class="mt-1" />
-                    </div>
-
-                    <div>
-                        <x-primary-button wire:click="generate" :disabled="!$palmpayEnabled && !$udaraEnabled && !$flwEnabled" class="w-full justify-center rounded-xl py-3 text-sm font-semibold shadow-sm">
-                            Generate {{ ucfirst($provider) }} Virtual Account
-                        </x-primary-button>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

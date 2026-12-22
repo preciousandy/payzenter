@@ -287,39 +287,10 @@ class WebhookController extends Controller
                                 'raw_provider_webhook' => $data,
                             ]);
 
-                            $amountNgn = $gatewayTx->amount / 100;
-                            $chargeKobo = $gatewayTx->fee;
-                            $chargeNgn = $chargeKobo / 100;
-
-                            $merchant = $gatewayTx->merchant;
-                            if ($merchant) {
-                                $merchant->wallet_balance += $gatewayTx->amount;
-                                if ($gatewayTx->charge_mode === 'merchant') {
-                                    $merchant->wallet_balance -= $chargeKobo;
-                                }
-                                $merchant->save();
-
-                                $merchant->transactions()->create([
-                                    'amount' => $gatewayTx->amount,
-                                    'type' => UserTransaction::TYPE_CREDIT,
-                                    'status' => UserTransaction::STATUS_SUCCESSFUL,
-                                    'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                                    'message' => 'Gateway payment received: ₦' . number_format($amountNgn, 2),
-                                    'reference' => $gatewayTx->reference,
-                                ]);
-
-                                if ($chargeKobo > 0 && $gatewayTx->charge_mode === 'merchant') {
-                                    $merchant->transactions()->create([
-                                        'amount' => $chargeKobo,
-                                        'type' => UserTransaction::TYPE_DEBIT,
-                                        'status' => UserTransaction::STATUS_SUCCESSFUL,
-                                        'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                                        'message' => 'Gateway payment charge: ₦' . number_format($chargeNgn, 2),
-                                        'reference' => $gatewayTx->reference,
-                                        'fee' => $chargeKobo,
-                                    ]);
-                                }
-                            }
+                            app(\App\Services\MerchantSettlementService::class)->creditMerchantAfterCharges(
+                                $gatewayTx->fresh(),
+                                false
+                            );
 
                             DB::commit();
                             (new \App\Services\GatewayWebhookService())->dispatch($gatewayTx, 'payment.success');

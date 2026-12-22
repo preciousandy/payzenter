@@ -212,37 +212,6 @@
                     </a>
                 </div>
             </div>
-
-            <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <div class="text-sm text-gray-500 font-medium">Virtual Account</div>
-                        <div class="mt-1 text-base font-semibold text-gray-900">
-                            {{ $virtualAccount?->bank_name ?? 'Not generated' }}
-                        </div>
-                    </div>
-                    <div class="text-xs font-semibold px-2 py-1 rounded-full {{ $virtualAccount ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700' }}">
-                        {{ $virtualAccount ? 'ACTIVE' : 'NONE' }}
-                    </div>
-                </div>
-
-                <div class="mt-4 space-y-2 text-sm">
-                    <div class="flex justify-between gap-3">
-                        <div class="text-gray-500">Account Name</div>
-                        <div class="text-gray-900 font-medium text-right">{{ $virtualAccount?->account_name ?? '-' }}</div>
-                    </div>
-                    <div class="flex justify-between gap-3">
-                        <div class="text-gray-500">Account Number</div>
-                        <div class="text-gray-900 font-medium text-right">{{ $virtualAccount?->account_number ?? '-' }}</div>
-                    </div>
-                </div>
-
-                <div class="mt-5">
-                    <a href="{{ route('gateway.virtual-accounts') }}" class="inline-flex w-full items-center justify-center px-4 py-2 rounded-lg bg-[#1400FB] text-white font-semibold hover:bg-[#2E2380]">
-                        Manage Virtual Account <span class="fa fa-arrow-right ml-2"></span>
-                    </a>
-                </div>
-            </div>
         </div>
     </div>
 

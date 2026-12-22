@@ -737,12 +737,6 @@ class PaymentsController extends Controller
             return redirect()->away((string) $tx->return_url);
         }
 
-        DB::beginTransaction();
-
-        $amountNgn = $tx->amount / 100;
-        $chargeKobo = $tx->fee;
-        $chargeNgn = $chargeKobo / 100;
-
         $tx->update([
             'provider' => 'flutterwave',
             'provider_reference' => $reference,
@@ -752,40 +746,10 @@ class PaymentsController extends Controller
             'raw_provider_response' => $data,
         ]);
 
-        // Update merchant's wallet
-        $merchant = $tx->merchant;
-        $merchant->wallet_balance += $amountNgn;
-        if ($tx->charge_mode === 'merchant') {
-            $merchant->wallet_balance -= $chargeNgn;
-        }
-        $merchant->save();
+        // Debit platform charges first, then credit net amount to merchant
+        app(\App\Services\MerchantSettlementService::class)->creditMerchantAfterCharges($tx->fresh(), false);
 
-        // Create credit transaction for merchant
-        $merchant->transactions()->create([
-            'amount' => $amountNgn,
-            'type' => UserTransaction::TYPE_CREDIT,
-            'status' => UserTransaction::STATUS_SUCCESSFUL,
-            'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-            'message' => 'Gateway payment received: ₦' . number_format($amountNgn, 2),
-            'reference' => $tx->reference,
-        ]);
-
-        // Create debit transaction for charge if charge > 0 and merchant pays
-        if ($chargeNgn > 0 && $tx->charge_mode === 'merchant') {
-            $merchant->transactions()->create([
-                'amount' => $chargeNgn,
-                'type' => UserTransaction::TYPE_DEBIT,
-                'status' => UserTransaction::STATUS_SUCCESSFUL,
-                'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                'message' => 'Gateway payment charge: ₦' . number_format($chargeNgn, 2),
-                'reference' => $tx->reference,
-                'fee' => $chargeNgn,
-            ]);
-        }
-
-        DB::commit();
-
-        $webhooks->dispatch($tx, 'payment.success');
+        $webhooks->dispatch($tx->fresh(), 'payment.success');
 
         return redirect()->away((string) $tx->return_url);
     }
@@ -1075,47 +1039,8 @@ class PaymentsController extends Controller
             return;
         }
 
-        DB::beginTransaction();
+        app(\App\Services\MerchantSettlementService::class)->creditMerchantAfterCharges($tx->fresh(), false);
 
-        try {
-            $amountNgn = $tx->amount / 100;
-            $chargeKobo = $tx->fee;
-            $chargeNgn = $chargeKobo / 100;
-
-            $merchant = $tx->merchant;
-            $merchant->wallet_balance += $amountNgn;
-            if ($tx->charge_mode === 'merchant') {
-                $merchant->wallet_balance -= $chargeNgn;
-            }
-            $merchant->save();
-
-            $merchant->transactions()->create([
-                'amount' => $amountNgn,
-                'type' => UserTransaction::TYPE_CREDIT,
-                'status' => UserTransaction::STATUS_SUCCESSFUL,
-                'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                'message' => 'Gateway payment received: ₦' . number_format($amountNgn, 2),
-                'reference' => $tx->reference,
-            ]);
-
-            if ($chargeNgn > 0 && $tx->charge_mode === 'merchant') {
-                $merchant->transactions()->create([
-                    'amount' => $chargeNgn,
-                    'type' => UserTransaction::TYPE_DEBIT,
-                    'status' => UserTransaction::STATUS_SUCCESSFUL,
-                    'source' => UserTransaction::SOURCE_BANK_TRANSFER,
-                    'message' => 'Gateway payment charge: ₦' . number_format($chargeNgn, 2),
-                    'reference' => $tx->reference,
-                    'fee' => $chargeNgn,
-                ]);
-            }
-
-            DB::commit();
-
-            (new GatewayWebhookService())->dispatch($tx, 'payment.success');
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        (new GatewayWebhookService())->dispatch($tx->fresh(), 'payment.success');
     }
 }

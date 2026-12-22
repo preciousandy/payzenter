@@ -53,6 +53,8 @@
 
   <body class="bg-slate-100 text-black" x-data="{ mobileSidebarOpen: false }" @toggle-mobile-sidebar.window="mobileSidebarOpen = !mobileSidebarOpen">
 
+    <x-page-preloader />
+
     @if (session('success'))
     <div x-data="modalTimeout" x-init="show()">
       <!-- Modal -->

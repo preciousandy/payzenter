@@ -96,7 +96,7 @@ class Home extends Component
         $hasPersonalInfo = (bool) ($kyb && $kyb->surname && $kyb->first_name && $kyb->last_name && $kyb->address && ($kyb->identity_document_path || $kyb->proof_of_address_path));
         $hasBusinessInfo = (bool) ($kyb && $kyb->business_name && $kyb->business_email && $kyb->business_type && $kyb->bvn);
         $hasSettlement = (bool) ($kyb && $kyb->settlement_account_number && $kyb->settlement_bank_id && $kyb->settlement_account_name);
-        $hasDocs = (bool) ($kyb && $kyb->cac_registration_number && ($kyb->business_resolution_path || $kyb->company_profile_path || $kyb->status_report_path));
+        $hasDocs = (bool) ($kyb && $kyb->cac_registration_number && ($kyb->status_report_path || $kyb->business_address_verification_path));
         $kybSubmitted = (bool) optional($kyb)->submitted_at;
         $hasPin = !is_null($user->pin);
 

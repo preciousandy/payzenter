@@ -102,6 +102,8 @@
 
     <body class=" text-black ">
 
+        <x-page-preloader />
+
         @unless(request()->routeIs('gateway.pay'))
             <x-guest-navbar />
         @endunless

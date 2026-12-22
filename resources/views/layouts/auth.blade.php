@@ -64,6 +64,8 @@
 
   <body class=" text-black">
 
+    <x-page-preloader />
+
     @if (session('success'))
     <div x-data="modalTimeout" x-init="show()">
       <!-- Modal -->

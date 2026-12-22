@@ -300,83 +300,75 @@
                         </h3>
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <!-- Business Resolution -->
+                            @if($merchantKyb->business_resolution_path)
+                            <!-- Business Resolution (Legacy) -->
                             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5"><i class="fa fa-file-lines text-indigo-600"></i> 1. Business Resolution</span>
-                                    @if($merchantKyb->business_resolution_path)
-                                        <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-semibold flex items-center gap-1">
-                                            <span>Open</span> <i class="fa fa-external-link"></i>
-                                        </a>
-                                    @endif
+                                    <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5"><i class="fa fa-file-lines text-indigo-600"></i> Business Resolution</span>
+                                    <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-semibold flex items-center gap-1">
+                                        <span>Open</span> <i class="fa fa-external-link"></i>
+                                    </a>
                                 </div>
-                                @if($merchantKyb->business_resolution_path)
-                                    @php $ext = strtolower(pathinfo($merchantKyb->business_resolution_path, PATHINFO_EXTENSION)); @endphp
-                                    @if(in_array($ext, ['jpg', 'jpeg', 'png', 'webp']))
-                                        <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="block group relative overflow-hidden rounded-lg border bg-gray-50">
-                                            <img src="{{ $merchantKyb->business_resolution_url }}" class="w-full max-h-48 object-contain p-1 group-hover:scale-102 transition duration-200">
-                                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1.5">
-                                                <i class="fa fa-magnifying-glass-plus"></i> View Full Size
-                                            </div>
-                                        </a>
-                                    @else
-                                        <div class="p-4 bg-red-50/50 rounded-xl text-center border border-dashed border-red-200">
-                                            <i class="fa fa-file-pdf text-red-600 fa-2x mb-1 block"></i>
-                                            <span class="text-xs font-bold text-gray-800 block mb-1">PDF File</span>
-                                            <span class="text-[11px] text-gray-500 block mb-2 font-mono truncate max-w-xs mx-auto">{{ basename($merchantKyb->business_resolution_path) }}</span>
-                                            <div class="flex items-center justify-center gap-2">
-                                                <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1 bg-[#1400FB] text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-sm transition">
-                                                    <i class="fa fa-eye"></i> View PDF
-                                                </a>
-                                                <a href="{{ $merchantKyb->business_resolution_url }}" download class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition">
-                                                    <i class="fa fa-download"></i> Download
-                                                </a>
-                                            </div>
+                                @php $ext = strtolower(pathinfo($merchantKyb->business_resolution_path, PATHINFO_EXTENSION)); @endphp
+                                @if(in_array($ext, ['jpg', 'jpeg', 'png', 'webp']))
+                                    <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="block group relative overflow-hidden rounded-lg border bg-gray-50">
+                                        <img src="{{ $merchantKyb->business_resolution_url }}" class="w-full max-h-48 object-contain p-1 group-hover:scale-102 transition duration-200">
+                                        <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1.5">
+                                            <i class="fa fa-magnifying-glass-plus"></i> View Full Size
                                         </div>
-                                    @endif
+                                    </a>
                                 @else
-                                    <p class="text-xs text-gray-400 italic py-3 text-center">Not uploaded</p>
+                                    <div class="p-4 bg-red-50/50 rounded-xl text-center border border-dashed border-red-200">
+                                        <i class="fa fa-file-pdf text-red-600 fa-2x mb-1 block"></i>
+                                        <span class="text-xs font-bold text-gray-800 block mb-1">PDF File</span>
+                                        <span class="text-[11px] text-gray-500 block mb-2 font-mono truncate max-w-xs mx-auto">{{ basename($merchantKyb->business_resolution_path) }}</span>
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="{{ $merchantKyb->business_resolution_url }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1 bg-[#1400FB] text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-sm transition">
+                                                <i class="fa fa-eye"></i> View PDF
+                                            </a>
+                                            <a href="{{ $merchantKyb->business_resolution_url }}" download class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition">
+                                                <i class="fa fa-download"></i> Download
+                                            </a>
+                                        </div>
+                                    </div>
                                 @endif
                             </div>
+                            @endif
 
-                            <!-- Company Profile -->
+                            @if($merchantKyb->company_profile_path)
+                            <!-- Company Profile (Legacy) -->
                             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5"><i class="fa fa-file-lines text-indigo-600"></i> 2. Company Profile</span>
-                                    @if($merchantKyb->company_profile_path)
-                                        <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-semibold flex items-center gap-1">
-                                            <span>Open</span> <i class="fa fa-external-link"></i>
-                                        </a>
-                                    @endif
+                                    <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5"><i class="fa fa-file-lines text-indigo-600"></i> Company Profile</span>
+                                    <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-semibold flex items-center gap-1">
+                                        <span>Open</span> <i class="fa fa-external-link"></i>
+                                    </a>
                                 </div>
-                                @if($merchantKyb->company_profile_path)
-                                    @php $ext = strtolower(pathinfo($merchantKyb->company_profile_path, PATHINFO_EXTENSION)); @endphp
-                                    @if(in_array($ext, ['jpg', 'jpeg', 'png', 'webp']))
-                                        <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="block group relative overflow-hidden rounded-lg border bg-gray-50">
-                                            <img src="{{ $merchantKyb->company_profile_url }}" class="w-full max-h-48 object-contain p-1 group-hover:scale-102 transition duration-200">
-                                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1.5">
-                                                <i class="fa fa-magnifying-glass-plus"></i> View Full Size
-                                            </div>
-                                        </a>
-                                    @else
-                                        <div class="p-4 bg-red-50/50 rounded-xl text-center border border-dashed border-red-200">
-                                            <i class="fa fa-file-pdf text-red-600 fa-2x mb-1 block"></i>
-                                            <span class="text-xs font-bold text-gray-800 block mb-1">PDF File</span>
-                                            <span class="text-[11px] text-gray-500 block mb-2 font-mono truncate max-w-xs mx-auto">{{ basename($merchantKyb->company_profile_path) }}</span>
-                                            <div class="flex items-center justify-center gap-2">
-                                                <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1 bg-[#1400FB] text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-sm transition">
-                                                    <i class="fa fa-eye"></i> View PDF
-                                                </a>
-                                                <a href="{{ $merchantKyb->company_profile_url }}" download class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition">
-                                                    <i class="fa fa-download"></i> Download
-                                                </a>
-                                            </div>
+                                @php $ext = strtolower(pathinfo($merchantKyb->company_profile_path, PATHINFO_EXTENSION)); @endphp
+                                @if(in_array($ext, ['jpg', 'jpeg', 'png', 'webp']))
+                                    <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="block group relative overflow-hidden rounded-lg border bg-gray-50">
+                                        <img src="{{ $merchantKyb->company_profile_url }}" class="w-full max-h-48 object-contain p-1 group-hover:scale-102 transition duration-200">
+                                        <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1.5">
+                                            <i class="fa fa-magnifying-glass-plus"></i> View Full Size
                                         </div>
-                                    @endif
+                                    </a>
                                 @else
-                                    <p class="text-xs text-gray-400 italic py-3 text-center">Not uploaded</p>
+                                    <div class="p-4 bg-red-50/50 rounded-xl text-center border border-dashed border-red-200">
+                                        <i class="fa fa-file-pdf text-red-600 fa-2x mb-1 block"></i>
+                                        <span class="text-xs font-bold text-gray-800 block mb-1">PDF File</span>
+                                        <span class="text-[11px] text-gray-500 block mb-2 font-mono truncate max-w-xs mx-auto">{{ basename($merchantKyb->company_profile_path) }}</span>
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="{{ $merchantKyb->company_profile_url }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1 bg-[#1400FB] text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-sm transition">
+                                                <i class="fa fa-eye"></i> View PDF
+                                            </a>
+                                            <a href="{{ $merchantKyb->company_profile_url }}" download class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition">
+                                                <i class="fa fa-download"></i> Download
+                                            </a>
+                                        </div>
+                                    </div>
                                 @endif
                             </div>
+                            @endif
 
                             <!-- Status Report -->
                             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">

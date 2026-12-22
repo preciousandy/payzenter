@@ -64,6 +64,8 @@
 
     <body class=" text-black bg-gray-50">
 
+        <x-page-preloader />
+
         <x-side-bar />
 
         <div class=" lg:ml-72">
