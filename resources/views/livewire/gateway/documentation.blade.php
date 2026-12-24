@@ -131,6 +131,7 @@
                     $docProviders = [];
                     if ($enablePalmPay) $docProviders[] = 'palmpay';
                     if ($enableUdara360) $docProviders[] = 'udara360';
+                    if (!empty($enableHopePsb)) $docProviders[] = 'hopepsb';
                     if ($enableFlutterwave) $docProviders[] = 'flutterwave';
                 @endphp
                 <div class="mt-2 text-xs text-blue-700 bg-blue-50 p-2 rounded-lg border border-blue-100">

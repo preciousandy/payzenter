@@ -21,7 +21,13 @@
                         Udara360 Enabled
                     </span>
                 @endif
-                @if(!$palmpayEnabled && !$udaraEnabled && !$flwEnabled)
+                @if(!empty($hopeEnabled))
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Hope PSB Enabled
+                    </span>
+                @endif
+                @if(!$palmpayEnabled && !$udaraEnabled && empty($hopeEnabled) && !$flwEnabled)
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-800">
                         Virtual Accounts Disabled by Admin
                     </span>
@@ -83,6 +89,10 @@
                                 @elseif(strtolower($acc->provider ?? '') === 'udara360')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                         Udara360
+                                    </span>
+                                @elseif(strtolower($acc->provider ?? '') === 'hopepsb')
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                        Hope PSB
                                     </span>
                                 @else
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">

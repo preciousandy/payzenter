@@ -33,6 +33,11 @@ class PaymentLinks extends Component
 
     public function createLink()
     {
+        if (!SettingHelper::isPaymentLinksFeatureEnabled()) {
+            $this->alert('error', 'Payment Links feature is currently disabled by administrator.');
+            return;
+        }
+
         $validated = $this->validate([
             'amount' => 'required|numeric|min:100',
             'currency' => 'nullable|string|max:10',

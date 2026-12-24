@@ -46,4 +46,15 @@ return [
         'bank_code' => env('UDARA360_BANK_CODE', '000023'),
         'webhook_secret' => env('UDARA360_WEBHOOK_SECRET', ''),
     ],
+
+    'hopepsb' => [
+        'base_url' => env('HOPEPSB_BASE_URL', 'https://thirdpartyapi.hopepsbank.com'),
+        'client_key' => env('HOPEPSB_CLIENT_KEY', ''),
+        'client_secret' => env('HOPEPSB_CLIENT_SECRET', ''),
+        'client_id' => (int) env('HOPEPSB_CLIENT_ID', 30),
+        'product_code' => env('HOPEPSB_PRODUCT_CODE', ''),
+        'account_type' => (int) env('HOPEPSB_ACCOUNT_TYPE', 1),
+        'bank_name' => env('HOPEPSB_BANK_NAME', 'HopePSB'),
+        'bank_code' => env('HOPEPSB_BANK_CODE', '120002'),
+    ],
 ];

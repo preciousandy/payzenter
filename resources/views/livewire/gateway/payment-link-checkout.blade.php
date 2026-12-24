@@ -65,7 +65,7 @@
                 <div class="mt-8">
                     <h3 class="text-lg font-bold text-gray-900 mb-4">Choose payment method</h3>
                     <div class="grid grid-cols-1 gap-4">
-                        @if ($enable_paystack_card || $enable_flutterwave)
+                        @if ($feature_card && ($enable_paystack_card || $enable_flutterwave))
                         <button wire:click="selectMethod('card')" class="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all group">
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 bg-indigo-100 text-primary rounded-lg flex items-center justify-center">
@@ -80,8 +80,7 @@
                         </button>
                         @endif
 
-                        {{-- 
-                        @if($enable_flutterwave || $enable_palmpay)
+                        @if ($feature_ussd && ($enable_flutterwave || $enable_palmpay))
                         <button wire:click="selectMethod('ussd')" class="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all group">
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center">
@@ -95,8 +94,8 @@
                             <i class="fa fa-chevron-right text-gray-300 group-hover:text-primary"></i>
                         </button>
                         @endif
-                        --}}
 
+                        @if ($feature_dynamic_checkout)
                         <button wire:click="selectMethod('transfer')" class="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all group">
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 bg-green-100 text-green-600 rounded-lg flex items-center justify-center">
@@ -109,8 +108,13 @@
                             </div>
                             <i class="fa fa-chevron-right text-gray-300 group-hover:text-primary"></i>
                         </button>
+                        @endif
 
-
+                        @if (!($feature_card && ($enable_paystack_card || $enable_flutterwave)) && !($feature_ussd && ($enable_flutterwave || $enable_palmpay)) && !$feature_dynamic_checkout)
+                        <div class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm text-center font-medium">
+                            All payment channels are currently disabled by administrator. Please try again later.
+                        </div>
+                        @endif
                     </div>
                     <x-input-error :messages="$errors->get('payment_method')" class="mt-4" />
                 </div>

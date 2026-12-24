@@ -16,13 +16,19 @@ class VirtualAccountController extends Controller
 
     public function create(Request $request, UserService $userService)
     {
+        if (!\App\Helpers\SettingHelper::isVirtualAccountFeatureEnabled()) {
+            return $this->error('Virtual Account feature is currently disabled by administrator', 503);
+        }
+
         $palmpayEnabled = \App\Helpers\SettingHelper::isPalmPayEnabled();
         $udaraEnabled = \App\Helpers\SettingHelper::isUdara360Enabled();
+        $hopeEnabled = \App\Helpers\SettingHelper::isHopePsbEnabled();
         $flwEnabled = \App\Helpers\SettingHelper::isFlutterwaveEnabled();
 
         $enabledProviders = [];
         if ($palmpayEnabled) $enabledProviders[] = 'palmpay';
         if ($udaraEnabled) $enabledProviders[] = 'udara360';
+        if ($hopeEnabled) $enabledProviders[] = 'hopepsb';
         if ($flwEnabled) $enabledProviders[] = 'flutterwave';
 
         if (empty($enabledProviders)) {
@@ -34,6 +40,8 @@ class VirtualAccountController extends Controller
             'phone' => 'required|string|max:15',
             'email' => 'nullable|email|max:100',
             'bvn' => 'nullable|digits:11',
+            'nin' => 'nullable|digits:11',
+            'date_of_birth' => 'nullable|string|max:30',
             'provider' => 'nullable|string|in:' . implode(',', $enabledProviders),
         ], [
             'provider.in' => 'The selected provider is invalid or currently disabled.',
@@ -86,6 +94,8 @@ class VirtualAccountController extends Controller
             'name' => $request->input('name'),
             'email' => $request->input('email') ?? $user->email, // fallback to merchant email if not provided
             'phone' => $phone,
+            'nin' => $request->input('nin'),
+            'date_of_birth' => $request->input('date_of_birth'),
             'merchant_ref' => $merchantRef,
         ];
 
@@ -94,6 +104,8 @@ class VirtualAccountController extends Controller
                 $res = $userService->generateAccountNumber($user, $bvn, $customerDetails);
             } elseif ($provider === 'udara360') {
                 $res = $userService->generateUdara360VirtualAccount($user, $bvn, $customerDetails);
+            } elseif ($provider === 'hopepsb') {
+                $res = $userService->generateHopePsbVirtualAccount($user, $bvn, $customerDetails);
             } else {
                 $res = $userService->generatePalmPayVirtualAccount($user, $bvn, $customerDetails);
             }
@@ -107,6 +119,7 @@ class VirtualAccountController extends Controller
             
             $defaultBankName = match ($provider) {
                 'udara360' => (new \App\Services\Udara360Service())->getBankName(),
+                'hopepsb' => (new \App\Services\HopePsbService())->getBankName(),
                 'flutterwave' => 'Wema Bank',
                 default => 'PalmPay',
             };
@@ -114,6 +127,7 @@ class VirtualAccountController extends Controller
 
             $defaultBankCode = match ($provider) {
                 'udara360' => (new \App\Services\Udara360Service())->getBankCode(),
+                'hopepsb' => (new \App\Services\HopePsbService())->getBankCode(),
                 'flutterwave' => '035',
                 default => '000000',
             };
@@ -164,6 +178,7 @@ class VirtualAccountController extends Controller
     {
         $palmpayEnabled = \App\Helpers\SettingHelper::isPalmPayEnabled();
         $udaraEnabled = \App\Helpers\SettingHelper::isUdara360Enabled();
+        $hopeEnabled = \App\Helpers\SettingHelper::isHopePsbEnabled();
         $flwEnabled = \App\Helpers\SettingHelper::isFlutterwaveEnabled();
 
         $user = $request->user();
@@ -173,6 +188,9 @@ class VirtualAccountController extends Controller
         if ($provider) {
             $p = strtolower($provider);
             if ($p === 'udara360' && !$udaraEnabled) {
+                return $this->error('The selected provider is currently disabled', 422);
+            }
+            if ($p === 'hopepsb' && !$hopeEnabled) {
                 return $this->error('The selected provider is currently disabled', 422);
             }
             if ($p === 'flutterwave' && !$flwEnabled) {
@@ -186,6 +204,7 @@ class VirtualAccountController extends Controller
         $query = VirtualAccount::where('user_id', $user->id)
             ->when(!$palmpayEnabled, fn($q) => $q->where('provider', '!=', 'palmpay'))
             ->when(!$udaraEnabled, fn($q) => $q->where('provider', '!=', 'udara360'))
+            ->when(!$hopeEnabled, fn($q) => $q->where('provider', '!=', 'hopepsb'))
             ->when(!$flwEnabled, fn($q) => $q->where('provider', '!=', 'flutterwave'));
 
         if ($provider) {
@@ -226,6 +245,7 @@ class VirtualAccountController extends Controller
     {
         $palmpayEnabled = \App\Helpers\SettingHelper::isPalmPayEnabled();
         $udaraEnabled = \App\Helpers\SettingHelper::isUdara360Enabled();
+        $hopeEnabled = \App\Helpers\SettingHelper::isHopePsbEnabled();
         $flwEnabled = \App\Helpers\SettingHelper::isFlutterwaveEnabled();
 
         $provider = $request->query('provider');
@@ -233,6 +253,9 @@ class VirtualAccountController extends Controller
         if ($provider) {
             $p = strtolower($provider);
             if ($p === 'udara360' && !$udaraEnabled) {
+                return $this->error('The selected provider is currently disabled', 422);
+            }
+            if ($p === 'hopepsb' && !$hopeEnabled) {
                 return $this->error('The selected provider is currently disabled', 422);
             }
             if ($p === 'flutterwave' && !$flwEnabled) {
@@ -246,6 +269,7 @@ class VirtualAccountController extends Controller
         $query = VirtualAccount::where('user_id', $request->user()->id)
             ->when(!$palmpayEnabled, fn($q) => $q->where('provider', '!=', 'palmpay'))
             ->when(!$udaraEnabled, fn($q) => $q->where('provider', '!=', 'udara360'))
+            ->when(!$hopeEnabled, fn($q) => $q->where('provider', '!=', 'hopepsb'))
             ->when(!$flwEnabled, fn($q) => $q->where('provider', '!=', 'flutterwave'));
 
         if ($provider) {

@@ -55,7 +55,14 @@ class SettingHelper
   const ENABLE_FLUTTERWAVE = 'enable_flutterwave';
   const ENABLE_PALMPAY = 'enable_palmpay';
   const ENABLE_UDARA360 = 'enable_udara360';
+  const ENABLE_HOPEPSB = 'enable_hopepsb';
   const ENABLE_PAYSTACK_CARD = 'enable_paystack_card';
+  const FEATURE_VIRTUAL_ACCOUNT = 'feature_virtual_account';
+  const FEATURE_DYNAMIC_CHECKOUT = 'feature_dynamic_checkout';
+  const FEATURE_CARD = 'feature_card';
+  const FEATURE_USSD = 'feature_ussd';
+  const FEATURE_PAYMENT_LINKS = 'feature_payment_links';
+  const FEATURE_BANK_PAYOUT = 'feature_bank_payout';
   const DEFAULT_VIRTUAL_ACCOUNT_PROVIDER = 'default_virtual_account_provider';
   const UDARA360_BASE_URL = 'udara360_base_url';
   const UDARA360_CLIENT_ID = 'udara360_client_id';
@@ -64,6 +71,14 @@ class SettingHelper
   const UDARA360_PRODUCT_CODE = 'udara360_product_code';
   const UDARA360_BANK_NAME = 'udara360_bank_name';
   const UDARA360_BANK_CODE = 'udara360_bank_code';
+  const HOPEPSB_BASE_URL = 'hopepsb_base_url';
+  const HOPEPSB_CLIENT_KEY = 'hopepsb_client_key';
+  const HOPEPSB_CLIENT_SECRET = 'hopepsb_client_secret';
+  const HOPEPSB_CLIENT_ID = 'hopepsb_client_id';
+  const HOPEPSB_PRODUCT_CODE = 'hopepsb_product_code';
+  const HOPEPSB_ACCOUNT_TYPE = 'hopepsb_account_type';
+  const HOPEPSB_BANK_NAME = 'hopepsb_bank_name';
+  const HOPEPSB_BANK_CODE = 'hopepsb_bank_code';
 
   const RELOADLY_ACCESS_TOKEN = 'reload_access_token';
 
@@ -92,6 +107,11 @@ class SettingHelper
     return filter_var(self::get(self::ENABLE_UDARA360, '1'), FILTER_VALIDATE_BOOLEAN);
   }
 
+  public static function isHopePsbEnabled(): bool
+  {
+    return filter_var(self::get(self::ENABLE_HOPEPSB, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
   public static function isFlutterwaveEnabled(): bool
   {
     return filter_var(self::get(self::ENABLE_FLUTTERWAVE, '0'), FILTER_VALIDATE_BOOLEAN);
@@ -100,5 +120,35 @@ class SettingHelper
   public static function isPaystackCardEnabled(): bool
   {
     return filter_var(self::get(self::ENABLE_PAYSTACK_CARD, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isVirtualAccountFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_VIRTUAL_ACCOUNT, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isDynamicCheckoutFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_DYNAMIC_CHECKOUT, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isCardFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_CARD, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isUssdFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_USSD, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isPaymentLinksFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_PAYMENT_LINKS, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function isBankPayoutFeatureEnabled(): bool
+  {
+    return filter_var(self::get(self::FEATURE_BANK_PAYOUT, '1'), FILTER_VALIDATE_BOOLEAN);
   }
 }

@@ -20,5 +20,6 @@ class VerifyCsrfToken extends Middleware
         '/webhook/paystack',
         '/webhook/udara360',
         '/webhook/udara',
+        '/webhook/hopepsb',
     ];
 }

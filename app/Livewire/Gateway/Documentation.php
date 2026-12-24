@@ -12,6 +12,7 @@ class Documentation extends Component
             'enableFlutterwave' => \App\Helpers\SettingHelper::isFlutterwaveEnabled(),
             'enablePalmPay' => \App\Helpers\SettingHelper::isPalmPayEnabled(),
             'enableUdara360' => \App\Helpers\SettingHelper::isUdara360Enabled(),
+            'enableHopePsb' => \App\Helpers\SettingHelper::isHopePsbEnabled(),
         ])->title('Developer API');
 
         if (!auth()->check()) {

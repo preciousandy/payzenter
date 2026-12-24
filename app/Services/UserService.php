@@ -227,6 +227,99 @@ class UserService
         }
     }
 
+    public function generateHopePsbVirtualAccount(User $user, $bvn, $customerDetails = [])
+    {
+        try {
+            $bvn = $this->resolveBvn($bvn);
+            $abbr = getCompanyAbbreviation();
+            $hopePsb = new HopePsbService();
+
+            if (!$hopePsb->isEnabled()) {
+                throw new \Exception('Hope PSB virtual account service is disabled by admin.');
+            }
+
+            $customerName = trim($customerDetails['name'] ?? ($user->first_name . ' ' . $user->last_name));
+            $virtualAccountName = $customerName;
+            if (!str_starts_with($virtualAccountName, $abbr)) {
+                $virtualAccountName = $abbr . ' ' . $virtualAccountName;
+            }
+
+            $email = $customerDetails['email'] ?? $user->email;
+            $phone = $customerDetails['phone'] ?? $user->phone ?? $user->contact ?? '';
+            $cleanPhone = preg_replace('/\D/', '', (string) $phone);
+            if (strlen($cleanPhone) === 10) {
+                $cleanPhone = '0' . $cleanPhone;
+            }
+
+            $nameParts = preg_split('/\s+/', $customerName, 3);
+            $firstName = $nameParts[0] ?? 'Customer';
+            $lastName = $nameParts[1] ?? ($nameParts[0] ?? 'User');
+            $middleName = $nameParts[2] ?? '';
+
+            $dob = $customerDetails['date_of_birth'] ?? ($user->kyc?->date_of_birth ? $user->kyc->date_of_birth->format('Y-m-d') : '1995-01-01');
+            $nin = trim((string) ($customerDetails['nin'] ?? ''));
+
+            $payload = [
+                'phoneNumber' => $cleanPhone !== '' ? $cleanPhone : '08000000000',
+                'firstName' => substr($firstName, 0, 100),
+                'lastName' => substr($lastName, 0, 100),
+                'middleName' => substr($middleName, 0, 100),
+                'bvn' => $bvn,
+                'nin' => $nin,
+                'dateOfBirth' => $dob,
+                'productCode' => $hopePsb->getProductCode(),
+                'email' => $email,
+                'type' => $hopePsb->getAccountType(),
+            ];
+
+            $response = $hopePsb->createVirtualAccount($payload);
+            $data = is_array($response['data'] ?? null) ? $response['data'] : $response;
+
+            $accountNumber = $data['accountNumber']
+                ?? $data['account_number']
+                ?? $data['accountNo']
+                ?? $data['account']
+                ?? $data['walletAccount']
+                ?? $data['nuban']
+                ?? null;
+
+            if (!is_string($accountNumber) && is_numeric($accountNumber)) {
+                $accountNumber = (string) $accountNumber;
+            }
+
+            if (!is_string($accountNumber) || trim($accountNumber) === '') {
+                throw new \Exception('Hope PSB did not return an account number.');
+            }
+
+            $bankName = $hopePsb->getBankName();
+            $bankCode = $hopePsb->getBankCode();
+            $reference = $customerDetails['merchant_ref'] ?? generateIncomingReference();
+
+            return [
+                'status' => 'success',
+                'data' => [
+                    'account_number' => trim($accountNumber),
+                    'accountNo' => trim($accountNumber),
+                    'virtualAccountNo' => trim($accountNumber),
+                    'bank_name' => $bankName,
+                    'bankName' => $bankName,
+                    'bank_code' => $bankCode,
+                    'bankCode' => $bankCode,
+                    'account_name' => $data['accountName'] ?? $data['account_name'] ?? $virtualAccountName,
+                    'accountName' => $data['accountName'] ?? $data['account_name'] ?? $virtualAccountName,
+                    'accountReference' => $data['accountReference'] ?? $data['reference'] ?? $reference,
+                    'order_ref' => $reference,
+                    'provider' => 'hopepsb',
+                ],
+            ];
+        } catch (\Throwable $th) {
+            return [
+                'status' => 'error',
+                'message' => $th->getMessage(),
+            ];
+        }
+    }
+
     public function generateDotVirtualAccount(User $user)
     {
         return $this->createDotVirtualAccount([

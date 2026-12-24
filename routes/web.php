@@ -305,6 +305,7 @@ Route::post('/webhook/fund-walllet', [TransferWebhookController::class, 'handleF
 Route::post('/webhook/crypto', [CryptoWebhookController::class, 'handleWebhook'])->name('crypto-webhook');
 Route::post('/webhook/palmpay', [\App\Http\Controllers\PalmPayWebhookController::class, 'handle'])->name('webhook.palmpay');
 Route::post('/webhook/udara360', [\App\Http\Controllers\Udara360WebhookController::class, 'handle'])->name('webhook.udara360');
+Route::post('/webhook/hopepsb', [\App\Http\Controllers\HopePsbWebhookController::class, 'handle'])->name('webhook.hopepsb');
 Route::post('/webhook/paystack', [WebhookController::class, 'handlePaystack'])->name('webhook.paystack');
 
 Route::get('/gateway/flutterwave/callback/{reference}', [\App\Http\Controllers\Api\Gateway\PaymentsController::class, 'flutterwaveCallback'])->name('gateway.flutterwave.callback');

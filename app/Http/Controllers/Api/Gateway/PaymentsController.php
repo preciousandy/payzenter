@@ -82,6 +82,16 @@ class PaymentsController extends Controller
         $method = $data['method'];
         $callBackUrl = $data['return_url'];
 
+        if ($method === 'transfer' && !SettingHelper::isDynamicCheckoutFeatureEnabled()) {
+            return $this->error('Dynamic Checkout (Bank Transfer) is currently disabled by administrator', 503);
+        }
+        if ($method === 'card' && !SettingHelper::isCardFeatureEnabled()) {
+            return $this->error('Card payments are currently disabled by administrator', 503);
+        }
+        if ($method === 'ussd' && !SettingHelper::isUssdFeatureEnabled()) {
+            return $this->error('USSD payments are currently disabled by administrator', 503);
+        }
+
         $enableFlutterwave = SettingHelper::isFlutterwaveEnabled();
         $enablePalmPay = SettingHelper::isPalmPayEnabled();
 
@@ -90,6 +100,9 @@ class PaymentsController extends Controller
 
         if ($requestedProvider === 'udara360') {
             return $this->error('Udara360 is a dedicated virtual account provider. Use POST /api/gateway/virtual-accounts instead.', 422);
+        }
+        if ($requestedProvider === 'hopepsb') {
+            return $this->error('Hope PSB is a dedicated virtual account provider. Use POST /api/gateway/virtual-accounts instead.', 422);
         }
         if ($requestedProvider === 'flutterwave' && !$enableFlutterwave) {
             return $this->error('Flutterwave is currently disabled', 422);
@@ -756,6 +769,10 @@ class PaymentsController extends Controller
 
     public function chargeCard(Request $request, string $reference)
     {
+        if (!SettingHelper::isCardFeatureEnabled()) {
+            return $this->error('Card payments are currently disabled by administrator', 503);
+        }
+
         $validator = Validator::make($request->all(), [
             'card_number' => 'required|string|digits_between:13,19',
             'cvv' => 'required|string|digits_between:3,4',

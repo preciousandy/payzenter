@@ -87,6 +87,103 @@
         </x-primary-button>
     </div>
 
+    <!-- Payment Features Control (Turn ON / OFF) -->
+    <div class="mt-6 bg-white rounded-xl p-6 shadow-sm border border-gray-100 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <div class="font-semibold text-gray-900 text-lg">Payment Features Control (Turn ON / OFF)</div>
+                <p class="text-xs text-gray-500 mt-1">Instantly enable or disable individual payment channels across the API, checkout pages, and merchant dashboard.</p>
+            </div>
+        </div>
+
+        @php
+            $paymentFeatures = [
+                [
+                    'id' => 'virtual_account',
+                    'name' => 'Virtual Account',
+                    'desc' => 'Dedicated virtual bank accounts (API & Dashboard)',
+                    'enabled' => $feature_virtual_account,
+                    'icon' => 'fa-building-columns',
+                ],
+                [
+                    'id' => 'dynamic_checkout',
+                    'name' => 'Dynamic Checkout',
+                    'desc' => 'Bank transfer & hosted dynamic checkout flow',
+                    'enabled' => $feature_dynamic_checkout,
+                    'icon' => 'fa-money-bill-transfer',
+                ],
+                [
+                    'id' => 'card',
+                    'name' => 'Card Payments',
+                    'desc' => 'Visa, Mastercard & Verve card payments',
+                    'enabled' => $feature_card,
+                    'icon' => 'fa-credit-card',
+                ],
+                [
+                    'id' => 'ussd',
+                    'name' => 'USSD Payments',
+                    'desc' => 'Bank USSD code checkout channel',
+                    'enabled' => $feature_ussd,
+                    'icon' => 'fa-mobile-screen-button',
+                ],
+                [
+                    'id' => 'payment_links',
+                    'name' => 'Payment Links',
+                    'desc' => 'Merchant shareable payment links',
+                    'enabled' => $feature_payment_links,
+                    'icon' => 'fa-link',
+                ],
+                [
+                    'id' => 'bank_payout',
+                    'name' => 'Bank Payouts',
+                    'desc' => 'Merchant bank withdrawals & transfers',
+                    'enabled' => $feature_bank_payout,
+                    'icon' => 'fa-paper-plane',
+                ],
+            ];
+        @endphp
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            @foreach ($paymentFeatures as $feat)
+                <div class="flex items-center justify-between gap-3 p-4 rounded-xl transition {{ $feat['enabled'] ? 'provider-card-enabled' : 'provider-card-disabled' }}">
+                    <div class="min-w-0">
+                        <div class="font-bold text-gray-900 flex items-center gap-1.5 flex-wrap">
+                            <i class="fa {{ $feat['icon'] }} text-xs {{ $feat['enabled'] ? 'text-emerald-700' : 'text-slate-400' }}"></i>
+                            <span>{{ $feat['name'] }}</span>
+                            @if($feat['enabled'])
+                                <span class="provider-badge-enabled">ON</span>
+                            @else
+                                <span class="provider-badge-disabled">OFF</span>
+                            @endif
+                        </div>
+                        <div class="text-xs text-gray-500 mt-0.5">{{ $feat['desc'] }}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                            wire:click="toggleFeature('{{ $feat['id'] }}')"
+                            class="provider-btn {{ $feat['enabled'] ? 'provider-btn-disable' : 'provider-btn-enable' }}"
+                            style="{{ $feat['enabled'] ? 'background-color: #fee2e2 !important; color: #dc2626 !important; border: 1px solid #fca5a5 !important;' : 'background-color: #16a34a !important; color: #ffffff !important; border: 1px solid #15803d !important;' }}"
+                            title="{{ $feat['enabled'] ? 'Click to turn OFF ' . $feat['name'] : 'Click to turn ON ' . $feat['name'] }}">
+                            @if($feat['enabled'])
+                                <i class="fa fa-power-off" style="font-size: 11px; color: #dc2626 !important;"></i>
+                                <span style="color: #dc2626 !important;">Turn OFF</span>
+                            @else
+                                <i class="fa fa-power-off" style="font-size: 11px; color: #ffffff !important;"></i>
+                                <span style="color: #ffffff !important;">Turn ON</span>
+                            @endif
+                        </button>
+                        <label class="relative inline-flex items-center cursor-pointer" title="{{ $feat['enabled'] ? 'Turn OFF' : 'Turn ON' }}">
+                            <input type="checkbox" wire:click="toggleFeature('{{ $feat['id'] }}')" {{ $feat['enabled'] ? 'checked' : '' }} class="sr-only">
+                            <div style="{{ $feat['enabled'] ? 'background-color: #16a34a;' : 'background-color: #cbd5e1;' }}" class="w-11 h-6 rounded-full transition-colors relative">
+                                <span style="{{ $feat['enabled'] ? 'transform: translateX(20px);' : 'transform: translateX(2px);' }}" class="absolute top-[2px] left-0 w-5 h-5 bg-white rounded-full transition-transform shadow-xs"></span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
     <div class="mt-6 bg-white rounded-xl p-6 shadow-sm border border-gray-100 space-y-6">
         <div>
             <div class="font-semibold text-gray-900 text-lg">Gateway & Virtual Account Providers</div>
@@ -202,6 +299,42 @@
                 </div>
             </div>
 
+            <!-- Hope PSB Provider Toggle (Virtual Accounts Only) -->
+            <div class="flex items-center justify-between p-4 rounded-xl transition {{ $enable_hopepsb ? 'provider-card-enabled' : 'provider-card-disabled' }}">
+                <div>
+                    <div class="font-bold text-gray-900 flex items-center gap-1.5">
+                        <span>Hope PSB</span>
+                        @if($enable_hopepsb)
+                            <span class="provider-badge-enabled">Enabled</span>
+                        @else
+                            <span class="provider-badge-disabled">Disabled</span>
+                        @endif
+                    </div>
+                    <div class="text-xs text-gray-500 mt-0.5">Virtual Accounts Only</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button"
+                        wire:click="toggleHopePsb"
+                        class="provider-btn {{ $enable_hopepsb ? 'provider-btn-disable' : 'provider-btn-enable' }}"
+                        style="{{ $enable_hopepsb ? 'background-color: #fee2e2 !important; color: #dc2626 !important; border: 1px solid #fca5a5 !important;' : 'background-color: #16a34a !important; color: #ffffff !important; border: 1px solid #15803d !important;' }}"
+                        title="{{ $enable_hopepsb ? 'Click to disable Hope PSB' : 'Click to enable Hope PSB' }}">
+                        @if($enable_hopepsb)
+                            <i class="fa fa-ban" style="font-size: 11px; color: #dc2626 !important;"></i>
+                            <span style="color: #dc2626 !important;">Disable</span>
+                        @else
+                            <i class="fa fa-check" style="font-size: 11px; color: #ffffff !important;"></i>
+                            <span style="color: #ffffff !important;">Enable</span>
+                        @endif
+                    </button>
+                    <label class="relative inline-flex items-center cursor-pointer" title="{{ $enable_hopepsb ? 'Click to disable' : 'Click to enable' }}">
+                        <input type="checkbox" wire:click="toggleHopePsb" {{ $enable_hopepsb ? 'checked' : '' }} class="sr-only">
+                        <div style="{{ $enable_hopepsb ? 'background-color: #16a34a;' : 'background-color: #cbd5e1;' }}" class="w-11 h-6 rounded-full transition-colors relative">
+                            <span style="{{ $enable_hopepsb ? 'transform: translateX(20px);' : 'transform: translateX(2px);' }}" class="absolute top-[2px] left-0 w-5 h-5 bg-white rounded-full transition-transform shadow-xs"></span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
             <!-- Paystack Card Payment Enable/Disable Toggle -->
             <div class="flex items-center justify-between p-4 rounded-xl transition {{ $enable_paystack_card ? 'provider-card-enabled' : 'provider-card-disabled' }}">
                 <div>
@@ -242,10 +375,14 @@
         <div class="border-t border-gray-100 pt-4">
             <x-input-label value="Default Virtual Account Provider (For Third-Party Users & Checkout)" class="font-semibold text-gray-800" />
             <p class="text-xs text-gray-500 mb-2">When third-party API users generate virtual accounts without specifying a provider, this provider will be used.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $enable_palmpay ? 'border-gray-200 hover:border-gray-300' : 'opacity-50 cursor-not-allowed bg-gray-50' }}">
                     <input type="radio" wire:model.defer="default_va_provider" value="palmpay" @disabled(!$enable_palmpay) class="text-indigo-600 focus:ring-indigo-500">
-                    <span class="font-medium text-sm text-gray-800">PalmPay {{ !$enable_palmpay ? '(Disabled)' : '(Default)' }}</span>
+                    <span class="font-medium text-sm text-gray-800">PalmPay {{ !$enable_palmpay ? '(Disabled)' : '' }}</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $enable_hopepsb ? 'border-gray-200 hover:border-gray-300' : 'opacity-50 cursor-not-allowed bg-gray-50' }}">
+                    <input type="radio" wire:model.defer="default_va_provider" value="hopepsb" @disabled(!$enable_hopepsb) class="text-indigo-600 focus:ring-indigo-500">
+                    <span class="font-medium text-sm text-gray-800">Hope PSB {{ !$enable_hopepsb ? '(Disabled)' : '' }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer transition {{ $enable_udara360 ? 'border-gray-200 hover:border-gray-300' : 'opacity-50 cursor-not-allowed bg-gray-50' }}">
                     <input type="radio" wire:model.defer="default_va_provider" value="udara360" @disabled(!$enable_udara360) class="text-indigo-600 focus:ring-indigo-500">
@@ -314,9 +451,65 @@
             </div>
         </div>
 
+        <!-- Hope PSB API Credentials & Configuration (Virtual Accounts Only) -->
+        <div class="border-t border-gray-100 pt-4 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="font-semibold text-gray-900 text-sm">Hope PSB API Credentials & Settings (Virtual Accounts Only)</div>
+                    <p class="text-xs text-gray-500">Client Secret can be pasted in Base64 format — PayZenter decodes it automatically before authentication.</p>
+                </div>
+                <div class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-mono">
+                    Webhook URL: <span class="font-semibold text-indigo-600">{{ url('/webhook/hopepsb') }}</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <x-input-label value="Hope PSB Base URL" />
+                    <x-text-input wire:model.defer="hopepsb_base_url" type="text" placeholder="https://thirdpartyapi.hopepsbank.com" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_base_url')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Client Key" />
+                    <x-text-input wire:model.defer="hopepsb_client_key" type="text" placeholder="Enter Hope PSB Client Key" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_client_key')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Client Secret (Base64)" />
+                    <x-text-input wire:model.defer="hopepsb_client_secret" type="password" placeholder="Enter Base64 Client Secret" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_client_secret')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Client ID" />
+                    <x-text-input wire:model.defer="hopepsb_client_id" type="number" placeholder="30" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_client_id')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Product Code" />
+                    <x-text-input wire:model.defer="hopepsb_product_code" type="text" placeholder="Product code from Hope PSB" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_product_code')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Account Type" />
+                    <x-text-input wire:model.defer="hopepsb_account_type" type="number" placeholder="1" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_account_type')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Bank Name" />
+                    <x-text-input wire:model.defer="hopepsb_bank_name" type="text" placeholder="HopePSB" class="w-full mt-1 text-sm" />
+                    <x-input-error :messages="$errors->get('hopepsb_bank_name')" class="mt-1" />
+                </div>
+                <div>
+                    <x-input-label value="Bank Code" />
+                    <x-text-input wire:model.defer="hopepsb_bank_code" type="text" placeholder="120002" class="w-full mt-1 text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('hopepsb_bank_code')" class="mt-1" />
+                </div>
+            </div>
+        </div>
+
         <div class="pt-2">
             <x-primary-button wire:click="saveGatewaySettings" class="rounded-xl px-6 py-2.5">
-                Save Gateway & Udara360 Settings
+                Save Gateway & Virtual Account Settings
             </x-primary-button>
         </div>
     </div>

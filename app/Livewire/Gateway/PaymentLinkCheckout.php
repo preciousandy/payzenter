@@ -24,6 +24,10 @@ class PaymentLinkCheckout extends Component
     public $enable_flutterwave = false;
     public $enable_palmpay = true;
     public $enable_paystack_card = true;
+    public $feature_dynamic_checkout = true;
+    public $feature_card = true;
+    public $feature_ussd = true;
+    public $feature_payment_links = true;
     public $verificationMessage;
 
     public $card_number;
@@ -92,6 +96,10 @@ class PaymentLinkCheckout extends Component
         $this->enable_flutterwave = SettingHelper::isFlutterwaveEnabled();
         $this->enable_palmpay = SettingHelper::isPalmPayEnabled();
         $this->enable_paystack_card = SettingHelper::isPaystackCardEnabled();
+        $this->feature_dynamic_checkout = SettingHelper::isDynamicCheckoutFeatureEnabled();
+        $this->feature_card = SettingHelper::isCardFeatureEnabled();
+        $this->feature_ussd = SettingHelper::isUssdFeatureEnabled();
+        $this->feature_payment_links = SettingHelper::isPaymentLinksFeatureEnabled();
     }
 
     private function getTransaction()
@@ -147,6 +155,19 @@ class PaymentLinkCheckout extends Component
 
         $this->payment_method = $method;
         $tx = $this->getTransaction();
+
+        if ($method === 'card' && !$this->feature_card) {
+            $this->addError('payment_method', 'Card payments are currently disabled by administrator.');
+            return;
+        }
+        if ($method === 'transfer' && !$this->feature_dynamic_checkout) {
+            $this->addError('payment_method', 'Bank transfer / Dynamic Checkout is currently disabled by administrator.');
+            return;
+        }
+        if ($method === 'ussd' && !$this->feature_ussd) {
+            $this->addError('payment_method', 'USSD payments are currently disabled by administrator.');
+            return;
+        }
 
         if ($method === 'card') {
             if (!$this->enable_paystack_card && !$this->enable_flutterwave) {

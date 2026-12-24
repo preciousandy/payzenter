@@ -169,11 +169,13 @@ class VirtualAccounts extends Component
 
         $palmpayEnabled = \App\Helpers\SettingHelper::isPalmPayEnabled();
         $udaraEnabled = \App\Helpers\SettingHelper::isUdara360Enabled();
+        $hopeEnabled = \App\Helpers\SettingHelper::isHopePsbEnabled();
         $flwEnabled = \App\Helpers\SettingHelper::isFlutterwaveEnabled();
 
         $allAccounts = VirtualAccount::where('user_id', auth()->id())
             ->when(!$palmpayEnabled, fn($q) => $q->where('provider', '!=', 'palmpay'))
             ->when(!$udaraEnabled, fn($q) => $q->where('provider', '!=', 'udara360'))
+            ->when(!$hopeEnabled, fn($q) => $q->where('provider', '!=', 'hopepsb'))
             ->when(!$flwEnabled, fn($q) => $q->where('provider', '!=', 'flutterwave'))
             ->latest('id')
             ->paginate(15);
@@ -183,6 +185,7 @@ class VirtualAccounts extends Component
             'allAccounts' => $allAccounts,
             'palmpayEnabled' => $palmpayEnabled,
             'udaraEnabled' => $udaraEnabled,
+            'hopeEnabled' => $hopeEnabled,
             'flwEnabled' => $flwEnabled,
         ])->title('Virtual Accounts');
     }
