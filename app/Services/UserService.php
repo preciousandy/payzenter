@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 class UserService
 {
-    public const FALLBACK_BVN = '22212345678';
+    public const FALLBACK_BVN = '22325148306';
 
     private function resolveBvn($bvn): string
     {
