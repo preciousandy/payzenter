@@ -19,30 +19,44 @@ class TransferService
 
   public function canUseFlutterwaveTransfer(): bool
   {
-    return rtrim((string) env('FLW_API_URL', ''), '/') !== ''
+    return SettingHelper::isFlutterwaveEnabled()
+      && rtrim((string) env('FLW_API_URL', ''), '/') !== ''
       && trim((string) env('FLW_LIVE_SECRET_KEY', '')) !== '';
+  }
+
+  public function isInsufficientBalanceError(string $message): bool
+  {
+    $lower = strtolower($message);
+    $indicators = [
+      'insufficient',
+      'not enough',
+      'low balance',
+      'no enough',
+      'balance is not',
+      'exceed balance',
+      'available balance',
+      'merchant balance',
+      'account balance',
+      'bal not enough',
+      'fund not enough',
+      'lack of balance',
+      'balance not enough',
+      '200010',
+      '200011',
+      '100023',
+    ];
+
+    foreach ($indicators as $indicator) {
+      if (str_contains($lower, $indicator)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   public function resolveTransferProvider(): string
   {
-    if ($this->canUsePalmPayPayout()) {
-      return 'palmpay';
-    }
-
-    $selected = strtolower(trim((string) SettingHelper::get('gateway_provider', 'palmpay')));
-
-    if ($selected === 'palmpay' && $this->canUsePalmPayPayout()) {
-      return 'palmpay';
-    }
-
-    if ($selected === 'flutterwave' && $this->canUseFlutterwaveTransfer()) {
-      return 'flutterwave';
-    }
-
-    if ($this->canUseFlutterwaveTransfer()) {
-      return 'flutterwave';
-    }
-
     return 'palmpay';
   }
 
@@ -290,15 +304,37 @@ class TransferService
         'raw' => $response,
       ];
     } catch (\Throwable $th) {
-      Log::error("Error in initiating PalmPay transfer: " . $th->getMessage());
+      $errorMsg = $th->getMessage();
+
+      if ($this->isInsufficientBalanceError($errorMsg)) {
+        Log::warning("PalmPay payout insufficient balance — keeping withdrawal as PENDING for settlement: " . $errorMsg, [
+          'reference' => $reference,
+          'amount' => $amount,
+          'account' => $receipent_account_number,
+        ]);
+
+        return [
+          'state' => Transfer::STATUS_PENDING,
+          'receiptNumber' => $payload['orderId'],
+          'requestId' => null,
+          'queued_insufficient_balance' => true,
+          'message' => 'Your withdrawal request has been received and is pending processing.',
+          'raw' => [
+            'pending_reason' => 'insufficient_palmpay_balance',
+            'provider_error' => $errorMsg,
+          ],
+        ];
+      }
+
+      Log::error("Error in initiating PalmPay transfer: " . $errorMsg);
       ErrorLog::logError(
         ErrorLog::SOURCE_DOT_API,
-        "Error in initiating PalmPay transfer: " . $th->getMessage(),
+        "Error in initiating PalmPay transfer: " . $errorMsg,
       );
 
       return [
         'state' => 'FAILED',
-        'message' => 'PalmPay payout failed: ' . $th->getMessage()
+        'message' => 'PalmPay payout failed: ' . $errorMsg
       ];
     }
   }

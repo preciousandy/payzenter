@@ -34,54 +34,16 @@ class TransferToBank implements ShouldQueue
     {
         try {
             $transferService = new TransferService();
-            $provider = $transferService->resolveTransferProvider();
+            $provider = 'palmpay';
 
-            if ($provider === 'palmpay') {
-                $transferReference = $transferService->initiatePalmPayTransfer(
-                    $this->account['bank_code'],
-                    $this->account['account_number'],
-                    $this->account['account_name'],
-                    $this->account['amount'],
-                    $this->account['reference'],
-                    $this->account['description'] ?? 'Settlement withdrawal'
-                );
-
-                // If PalmPay returns a payout failure (e.g. MC100041 abnormal account status), attempt Flutterwave fallback
-                if (($transferReference['state'] ?? null) === 'FAILED' || ($transferReference['status'] ?? null) === 'error') {
-                    Log::channel('transfer-logs')->warning("PalmPay payout failed (" . ($transferReference['message'] ?? '') . "). Attempting Flutterwave fallback...");
-                    if ($transferService->canUseFlutterwaveTransfer()) {
-                        $transferReference = $transferService->initiateFlutterwaveTransfer(
-                            $this->account['bank_code'],
-                            $this->account['account_number'],
-                            $this->account['account_name'],
-                            $this->account['amount'],
-                            $this->account['reference'],
-                            (string) ($this->account['description'] ?? 'Settlement withdrawal')
-                        );
-                        $provider = 'flutterwave';
-                    }
-                }
-            } elseif ($provider === 'flutterwave') {
-                $transferReference = $transferService->initiateFlutterwaveTransfer(
-                    $this->account['bank_code'],
-                    $this->account['account_number'],
-                    $this->account['account_name'],
-                    $this->account['amount'],
-                    $this->account['reference'],
-                    (string) ($this->account['description'] ?? 'Settlement withdrawal')
-                );
-            } else {
-                $transferReference = $transferService->initaiteDotTransfer(
-                    $this->account['bank_code'],
-                    $this->account['account_number'],
-                    $this->account['account_name'],
-                    $this->account['amount'],
-                    $this->account['reference'],
-                    $this->account['description'] ?? 'Settlement withdrawal',
-                    $this->account['bank_name'],
-                    $this->user
-                );
-            }
+            $transferReference = $transferService->initiatePalmPayTransfer(
+                $this->account['bank_code'],
+                $this->account['account_number'],
+                $this->account['account_name'],
+                $this->account['amount'],
+                $this->account['reference'],
+                $this->account['description'] ?? 'Settlement withdrawal'
+            );
 
             Log::channel('transfer-logs')->info("Transfer reference response (" . $provider . "): " . json_encode($transferReference));
 

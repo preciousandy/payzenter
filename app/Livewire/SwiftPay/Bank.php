@@ -229,6 +229,11 @@ class Bank extends Component
 
     public function transfer()
     {
+        if (!SettingHelper::isBankPayoutFeatureEnabled()) {
+            $this->alert('error', 'Bank withdrawals are currently disabled by administrator.');
+            return;
+        }
+
         $data =   $this->validate([
             'bank_code' => 'nullable',
             'bank_id' => 'required',
@@ -243,44 +248,34 @@ class Bank extends Component
             return;
         }
 
+        $this->feeAmount = getTotalFee(
+            $this->amount,
+            SettingHelper::get(SettingHelper::WITHDRAWAL_FIXED_FEE, 0),
+            SettingHelper::get(SettingHelper::WITHDRAWAL_PERCENTAGE_FEE, 0)
+        );
+        $this->totalAmount = $this->amount + $this->feeAmount;
+
+        if ($this->totalAmount > auth()->user()->wallet_balance) {
+            $this->alert('error', 'Insufficient wallet balance.');
+            return;
+        }
+
         $reference = generateOutgoingReference();
 
         $transferService = new TransferService();
 
         try {
-            $transferReference = null;
-            $provider = $transferService->resolveTransferProvider();
+            $provider = 'palmpay';
             $transferStatus = Transfer::STATUS_PENDING;
 
-            if ($provider === 'palmpay') {
-                $transferReference = $transferService->initiatePalmPayTransfer(
-                    $this->bank_id,
-                    $this->bank_account_number,
-                    $this->account_name,
-                    $this->amount,
-                    $reference,
-                    (string) $this->description
-                );
-
-                if (($transferReference['state'] ?? null) === 'FAILED') {
-                    Log::warning("PalmPay payout failed (" . ($transferReference['message'] ?? '') . "). Attempting Flutterwave fallback...");
-                    if ($transferService->canUseFlutterwaveTransfer()) {
-                        $transferReference = $transferService->initiateFlutterwaveTransfer(
-                            $this->bank_id,
-                            $this->bank_account_number,
-                            $this->account_name,
-                            $this->amount,
-                            $reference,
-                            (string) $this->description
-                        );
-                        $provider = 'flutterwave';
-                    }
-                }
-            } elseif ($provider === 'dot') {
-                $transferReference = $transferService->initaiteDotTransfer($this->bank_id, $this->bank_account_number, $this->account_name, $this->amount, $reference, $this->description,  $this->bank['name']);
-            } else {
-                $transferReference = $transferService->initiateFlutterwaveTransfer($this->bank_id, $this->bank_account_number, $this->account_name, $this->amount, $reference, (string) $this->description);
-            }
+            $transferReference = $transferService->initiatePalmPayTransfer(
+                $this->bank_id,
+                $this->bank_account_number,
+                $this->account_name,
+                $this->amount,
+                $reference,
+                (string) $this->description
+            );
 
             $providerState = is_array($transferReference) ? ($transferReference['state'] ?? null) : null;
             if ($providerState === null) {
@@ -360,9 +355,16 @@ class Bank extends Component
 
                 DB::commit();
 
+                $isQueuedInsufficientBalance = !empty($transferReference['queued_insufficient_balance']);
+                $flashMessage = $transferStatus === Transfer::STATUS_SUCCESS
+                    ? 'Transfer successful'
+                    : ($isQueuedInsufficientBalance
+                        ? 'Withdrawal received and is pending processing.'
+                        : 'Transfer initiated successfully');
+
                 $this->flash(
                     'success',
-                    $transferStatus === Transfer::STATUS_SUCCESS ? 'Transfer successful' : 'Transfer initiated successfully',
+                    $flashMessage,
                     [],
                     route('transfer.receipt', $transfer->hash_id)
                 );

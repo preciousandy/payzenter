@@ -163,37 +163,21 @@ class BankTransferController extends Controller
             $provider = $transferService->resolveTransferProvider();
             $transferStatus = Transfer::STATUS_PENDING;
 
-            $description = $request->description ?? "";
+            if (!\App\Helpers\SettingHelper::isBankPayoutFeatureEnabled()) {
+            return $this->error('Bank withdrawals are currently disabled by administrator.', 503);
+        }
 
-            if ($provider === 'palmpay') {
-                $transferReference = $transferService->initiatePalmPayTransfer(
-                    $request->bank_code,
-                    $request->account_number,
-                    $request->account_name,
-                    $request->amount,
-                    $reference,
-                    $description
-                );
+        $description = $request->description ?? "";
 
-                if (($transferReference['state'] ?? null) === 'FAILED') {
-                    Log::warning("PalmPay API transfer failed (" . ($transferReference['message'] ?? '') . "). Attempting Flutterwave fallback...");
-                    if ($transferService->canUseFlutterwaveTransfer()) {
-                        $transferReference = $transferService->initiateFlutterwaveTransfer(
-                            $request->bank_code,
-                            $request->account_number,
-                            $request->account_name,
-                            $request->amount,
-                            $reference,
-                            $description
-                        );
-                        $provider = 'flutterwave';
-                    }
-                }
-            } elseif ($provider === 'dot') {
-                $transferReference = $transferService->initaiteDotTransfer($request->bank_code, $request->account_number, $request->account_name, $request->amount, $reference, $description,  $request->bank_name);
-            } else {
-                $transferReference = $transferService->initiateFlutterwaveTransfer($request->bank_code, $request->account_number, $request->account_name, $request->amount, $reference, $description);
-            }
+            $provider = 'palmpay';
+            $transferReference = $transferService->initiatePalmPayTransfer(
+                $request->bank_code,
+                $request->account_number,
+                $request->account_name,
+                $request->amount,
+                $reference,
+                $description
+            );
 
             $providerState = is_array($transferReference) ? ($transferReference['state'] ?? null) : null;
             if ($providerState === null) {

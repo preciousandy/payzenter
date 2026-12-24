@@ -32,6 +32,11 @@ class CheckTransferStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // Do not auto-fail withdrawals queued as pending due to insufficient provider balance
+        if (empty($this->transfer->transfer_id) && data_get($this->transfer->response_data, 'raw.pending_reason') === 'insufficient_palmpay_balance') {
+            return;
+        }
+
         $provider = strtolower((string) data_get($this->transfer->response_data, 'provider', 'dot'));
 
         if ($provider === 'palmpay') {
