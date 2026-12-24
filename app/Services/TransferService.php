@@ -269,7 +269,7 @@ class TransferService
     }
   }
 
-  public function initiatePalmPayTransfer($receipent_bank_code, $receipent_account_number, $receipent_account_name, $amount, $reference, $description = '')
+  public function initiatePalmPayTransfer($receipent_bank_code, $receipent_account_number, $receipent_account_name, $amount, $reference, $description = '', ?string $bankName = null)
   {
     if (!$this->canUsePalmPayPayout()) {
       return [
@@ -279,7 +279,8 @@ class TransferService
     }
 
     try {
-      $bankCode = PalmPayService::mapToPalmPayBankCode((string) $receipent_bank_code);
+      $palmPayService = new PalmPayService();
+      $bankCode = $palmPayService->resolvePalmPayBankCode((string) $receipent_bank_code, $bankName);
 
       $payload = [
         'orderId' => substr(preg_replace('/[^A-Za-z0-9]/', '', (string) $reference), 0, 32),
@@ -294,7 +295,7 @@ class TransferService
         'remark' => $description !== '' ? $description : 'Settlement withdrawal',
       ];
 
-      $response = (new PalmPayService())->createPayout($payload);
+      $response = $palmPayService->createPayout($payload);
       $data = $response['data'] ?? [];
 
       return [

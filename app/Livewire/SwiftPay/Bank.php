@@ -274,7 +274,8 @@ class Bank extends Component
                 $this->account_name,
                 $this->amount,
                 $reference,
-                (string) $this->description
+                (string) $this->description,
+                $this->bank['name'] ?? ($this->bank_name ?? null)
             );
 
             $providerState = is_array($transferReference) ? ($transferReference['state'] ?? null) : null;

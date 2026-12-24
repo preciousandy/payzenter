@@ -42,7 +42,8 @@ class TransferToBank implements ShouldQueue
                 $this->account['account_name'],
                 $this->account['amount'],
                 $this->account['reference'],
-                $this->account['description'] ?? 'Settlement withdrawal'
+                $this->account['description'] ?? 'Settlement withdrawal',
+                $this->account['bank_name'] ?? null
             );
 
             Log::channel('transfer-logs')->info("Transfer reference response (" . $provider . "): " . json_encode($transferReference));

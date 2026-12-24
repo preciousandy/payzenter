@@ -176,7 +176,8 @@ class BankTransferController extends Controller
                 $request->account_name,
                 $request->amount,
                 $reference,
-                $description
+                $description,
+                $request->bank_name ?? null
             );
 
             $providerState = is_array($transferReference) ? ($transferReference['state'] ?? null) : null;

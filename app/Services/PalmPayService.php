@@ -435,37 +435,161 @@ class PalmPayService
         return $pem1;
     }
 
+    /**
+     * Fetch the official live Nigerian bank list supported by PalmPay payouts.
+     * Cached for 12 hours so every bank code (e.g. Moniepoint MFB, OPay, Kuda, GTBank) matches PalmPay exactly.
+     */
+    public function queryBankList(): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('palmpay_bank_list_ng', 43200, function () {
+            $baseUrl = rtrim((string) env('PALMPAY_BASE_URL', ''), '/');
+            $appId = (string) env('PALMPAY_APP_ID', '');
+
+            if ($baseUrl === '' || $appId === '') {
+                return [];
+            }
+
+            try {
+                $body = [
+                    'requestTime' => (int) floor(microtime(true) * 1000),
+                    'version' => 'V1.1',
+                    'nonceStr' => Str::random(32),
+                    'businessType' => 0,
+                ];
+
+                $signature = $this->signBody($body);
+
+                $res = Http::timeout(20)->withHeaders([
+                    'Accept' => 'application/json, text/plain, */*',
+                    'Content-Type' => 'application/json',
+                    'CountryCode' => (string) env('PALMPAY_COUNTRY_CODE', 'NG'),
+                    'Authorization' => 'Bearer ' . $appId,
+                    'Signature' => $signature,
+                ])->post($baseUrl . '/api/v2/general/merchant/queryBankList', $body);
+
+                $json = $res->json();
+
+                if ($res->successful() && in_array($json['respCode'] ?? null, ['00000000', '00'], true) && is_array($json['data'] ?? null)) {
+                    return $json['data'];
+                }
+
+                Log::warning('PalmPay queryBankList returned non-success', ['response' => $json]);
+            } catch (\Throwable $e) {
+                Log::warning('PalmPay queryBankList exception: ' . $e->getMessage());
+            }
+
+            return [];
+        });
+    }
+
+    /**
+     * Resolve a Flutterwave/CBN/NIBSS bank code (and optional bank name) to the exact bankCode accepted by PalmPay.
+     */
+    public function resolvePalmPayBankCode(string $code, ?string $bankName = null): string
+    {
+        $clean = trim($code);
+        $mappedStatic = self::mapToPalmPayBankCode($clean);
+
+        $liveBanks = $this->queryBankList();
+        if (!empty($liveBanks)) {
+            // 1. Exact code match against PalmPay's live list (try raw code, then static-mapped code)
+            foreach (array_unique([$clean, $mappedStatic]) as $candidate) {
+                foreach ($liveBanks as $bank) {
+                    $liveCode = trim((string) ($bank['bankCode'] ?? ''));
+                    if ($liveCode !== '' && strcasecmp($liveCode, $candidate) === 0) {
+                        return $liveCode;
+                    }
+                }
+            }
+
+            // 2. Match by bank name against PalmPay's live list (handles Moniepoint MFB, OPay, Kuda, etc.)
+            if ($bankName !== null && trim($bankName) !== '') {
+                $normalize = static function (string $name): string {
+                    $n = strtolower(trim($name));
+                    $n = str_replace(['microfinance bank', 'microfinance', 'mfb', 'nigeria', 'limited', 'ltd', 'plc', 'bank', '(', ')', '-', '.', '&'], ' ', $n);
+                    return trim(preg_replace('/\s+/', ' ', $n));
+                };
+
+                $targetFull = strtolower(trim($bankName));
+                $targetNorm = $normalize($bankName);
+
+                // Exact case-insensitive name match first
+                foreach ($liveBanks as $bank) {
+                    $liveName = strtolower(trim((string) ($bank['bankName'] ?? '')));
+                    $liveCode = trim((string) ($bank['bankCode'] ?? ''));
+                    if ($liveCode !== '' && $liveName === $targetFull) {
+                        return $liveCode;
+                    }
+                }
+
+                // Normalized name match (e.g. "Moniepoint MFB" === "Moniepoint Microfinance Bank")
+                if ($targetNorm !== '') {
+                    foreach ($liveBanks as $bank) {
+                        $liveName = (string) ($bank['bankName'] ?? '');
+                        $liveCode = trim((string) ($bank['bankCode'] ?? ''));
+                        if ($liveCode === '' || $liveName === '') {
+                            continue;
+                        }
+                        $liveNorm = $normalize($liveName);
+                        if ($liveNorm === $targetNorm || ($liveNorm !== '' && (str_contains($liveNorm, $targetNorm) || str_contains($targetNorm, $liveNorm)))) {
+                            Log::info('PalmPay bank code resolved by name', [
+                                'input_code' => $clean,
+                                'input_name' => $bankName,
+                                'resolved_code' => $liveCode,
+                                'resolved_name' => $liveName,
+                            ]);
+                            return $liveCode;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $mappedStatic;
+    }
+
     public static function mapToPalmPayBankCode(string $code): string
     {
         $clean = trim($code);
         $clean3 = str_pad(ltrim($clean, '0'), 3, '0', STR_PAD_LEFT);
 
+        // Standard NIBSS 6-digit bank codes used by PalmPay Nigeria
         $map = [
-            '044' => '000005', // Access Bank
-            '058' => '000013', // GTBank
+            '044' => '000014', // Access Bank
+            '063' => '000005', // Access Bank (Diamond)
+            '023' => '000009', // Citibank Nigeria
+            '050' => '000010', // Ecobank Nigeria
+            '070' => '000007', // Fidelity Bank
             '011' => '000016', // First Bank of Nigeria
-            '057' => '000015', // Zenith Bank
-            '033' => '000004', // United Bank for Africa (UBA)
-            '032' => '000001', // Union Bank
-            '035' => '000002', // Wema Bank
-            '050' => '000007', // Ecobank
-            '070' => '000008', // Fidelity Bank
-            '014' => '000009', // Mainstreet / Polaris
-            '076' => '000010', // Sterling Bank
-            '221' => '000011', // Stanbic IBTC
-            '068' => '000012', // Standard Chartered
-            '215' => '000014', // Unity Bank
             '214' => '000003', // First City Monument Bank (FCMB)
-            '030' => '000018', // Heritage Bank
-            '082' => '000019', // Keystone Bank
-            '101' => '000020', // Providus Bank
-            '100' => '000021', // SunTrust Bank
-            '102' => '000022', // Titan Trust Bank
-            '103' => '000023', // Globus Bank
-            '090267' => '100025', // Kuda Bank
-            '090551' => '100026', // Moniepoint MFB
+            '103' => '000027', // Globus Bank
+            '00103' => '000027', // Globus Bank
+            '058' => '000013', // Guaranty Trust Bank (GTBank)
+            '030' => '000020', // Heritage Bank
+            '301' => '000006', // Jaiz Bank
+            '082' => '000002', // Keystone Bank
+            '076' => '000008', // Polaris Bank
+            '101' => '000023', // Providus Bank
+            '221' => '000012', // Stanbic IBTC Bank
+            '068' => '000021', // Standard Chartered Bank
+            '232' => '000001', // Sterling Bank
+            '100' => '000022', // SunTrust Bank
+            '302' => '000026', // TAJ Bank
+            '102' => '000025', // Titan Trust Bank
+            '032' => '000018', // Union Bank of Nigeria
+            '033' => '000004', // United Bank for Africa (UBA)
+            '215' => '000011', // Unity Bank
+            '035' => '000017', // Wema Bank
+            '057' => '000015', // Zenith Bank
+            '090267' => '090267', // Kuda Bank
+            '50211' => '090267', // Kuda Bank (Flutterwave code)
+            '090405' => '090405', // Moniepoint MFB
+            '50515' => '090405', // Moniepoint MFB (Flutterwave code)
+            '090551' => '090551', // FairMoney MFB
             '999032' => '100004', // OPay
+            '999992' => '100004', // OPay
             '100004' => '100004', // OPay
+            '999991' => '100033', // PalmPay
             '100033' => '100033', // PalmPay
         ];
 
@@ -473,7 +597,7 @@ class PalmPayService
             return $map[$clean];
         }
 
-        if (isset($map[$clean3])) {
+        if (strlen($clean) <= 3 && isset($map[$clean3])) {
             return $map[$clean3];
         }
 
