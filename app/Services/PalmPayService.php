@@ -522,8 +522,37 @@ class PalmPayService
                     }
                 }
 
-                // Normalized name match (e.g. "Moniepoint MFB" === "Moniepoint Microfinance Bank")
-                if ($targetNorm !== '') {
+                // Normalized name match + common Nigerian bank aliases (e.g. Nomba/Amucha, Paga/Pagatech, Safe Haven, OPay/Paycom, GTBank, UBA)
+                $aliases = [
+                    'nomba' => ['nomba', 'amucha'],
+                    'amucha' => ['nomba', 'amucha'],
+                    'paga' => ['paga', 'pagatech'],
+                    'safe haven' => ['safe haven', 'safehaven'],
+                    'safehaven' => ['safe haven', 'safehaven'],
+                    'opay' => ['opay', 'paycom'],
+                    'paycom' => ['opay', 'paycom'],
+                    'moniepoint' => ['moniepoint', 'teamapt'],
+                    'carbon' => ['carbon', 'one finance'],
+                    'gtbank' => ['gtbank', 'guaranty trust'],
+                    'guaranty trust' => ['gtbank', 'guaranty trust'],
+                    'uba' => ['uba', 'united bank for africa'],
+                    'fcmb' => ['fcmb', 'first city monument'],
+                    'first bank' => ['first bank', 'fbn'],
+                    'stanbic' => ['stanbic', 'stanbic ibtc'],
+                    '9psb' => ['9psb', '9payment'],
+                    'momo' => ['momo', 'mtn momo'],
+                    'mintyn' => ['mintyn', 'mint finex'],
+                ];
+
+                $searchTerms = [$targetNorm];
+                foreach ($aliases as $key => $variants) {
+                    if (str_contains($targetNorm, $key)) {
+                        $searchTerms = array_merge($searchTerms, $variants);
+                    }
+                }
+                $searchTerms = array_values(array_unique(array_filter($searchTerms)));
+
+                if (!empty($searchTerms)) {
                     foreach ($liveBanks as $bank) {
                         $liveName = (string) ($bank['bankName'] ?? '');
                         $liveCode = trim((string) ($bank['bankCode'] ?? ''));
@@ -531,14 +560,19 @@ class PalmPayService
                             continue;
                         }
                         $liveNorm = $normalize($liveName);
-                        if ($liveNorm === $targetNorm || ($liveNorm !== '' && (str_contains($liveNorm, $targetNorm) || str_contains($targetNorm, $liveNorm)))) {
-                            Log::info('PalmPay bank code resolved by name', [
-                                'input_code' => $clean,
-                                'input_name' => $bankName,
-                                'resolved_code' => $liveCode,
-                                'resolved_name' => $liveName,
-                            ]);
-                            return $liveCode;
+                        if ($liveNorm === '') {
+                            continue;
+                        }
+                        foreach ($searchTerms as $term) {
+                            if ($liveNorm === $term || str_contains($liveNorm, $term) || str_contains($term, $liveNorm)) {
+                                Log::info('PalmPay bank code resolved by name', [
+                                    'input_code' => $clean,
+                                    'input_name' => $bankName,
+                                    'resolved_code' => $liveCode,
+                                    'resolved_name' => $liveName,
+                                ]);
+                                return $liveCode;
+                            }
                         }
                     }
                 }
@@ -553,8 +587,9 @@ class PalmPayService
         $clean = trim($code);
         $clean3 = str_pad(ltrim($clean, '0'), 3, '0', STR_PAD_LEFT);
 
-        // Standard NIBSS 6-digit bank codes used by PalmPay Nigeria
+        // Standard NIBSS 6-digit bank codes used by PalmPay Nigeria (maps CBN/Flutterwave 3-5 digit codes too)
         $map = [
+            // Commercial & Non-Interest Banks
             '044' => '000014', // Access Bank
             '063' => '000005', // Access Bank (Diamond)
             '023' => '000009', // Citibank Nigeria
@@ -568,8 +603,13 @@ class PalmPayService
             '030' => '000020', // Heritage Bank
             '301' => '000006', // Jaiz Bank
             '082' => '000002', // Keystone Bank
+            '303' => '000029', // Lotus Bank
+            '107' => '000036', // Optimus Bank
+            '104' => '000030', // Parallex Bank
             '076' => '000008', // Polaris Bank
+            '105' => '000031', // PremiumTrust Bank
             '101' => '000023', // Providus Bank
+            '106' => '000034', // Signature Bank
             '221' => '000012', // Stanbic IBTC Bank
             '068' => '000021', // Standard Chartered Bank
             '232' => '000001', // Sterling Bank
@@ -581,16 +621,50 @@ class PalmPayService
             '215' => '000011', // Unity Bank
             '035' => '000017', // Wema Bank
             '057' => '000015', // Zenith Bank
-            '090267' => '090267', // Kuda Bank
-            '50211' => '090267', // Kuda Bank (Flutterwave code)
-            '090405' => '090405', // Moniepoint MFB
-            '50515' => '090405', // Moniepoint MFB (Flutterwave code)
+
+            // Popular MFBs, Wallets & PSBs
+            '120001' => '120001', // 9PSB
+            '120002' => '120002', // HopePSB
+            '120003' => '120003', // MoMo PSB
+            '120004' => '120004', // SmartCash PSB
+            '120005' => '120005', // MoneyMaster PSB
+            '090134' => '090134', // Accion MFB
+            '565' => '100026',    // Carbon / One Finance (Flutterwave code)
+            '100026' => '100026', // Carbon / One Finance
+            '090470' => '090470', // Dot MFB
+            '50126' => '090328',  // Eyowo (Flutterwave code)
+            '090328' => '090328', // Eyowo
+            '51318' => '090551',  // FairMoney MFB (Flutterwave code)
             '090551' => '090551', // FairMoney MFB
+            '100022' => '100022', // GoMoney
+            '50211' => '090267',  // Kuda MFB (Flutterwave code)
+            '090267' => '090267', // Kuda MFB
+            '090177' => '090177', // LAPO MFB
+            '50304' => '090281',  // Mint Finex MFB / Mintyn (Flutterwave code)
+            '090281' => '090281', // Mint Finex MFB / Mintyn
+            '50515' => '090405',  // Moniepoint MFB (Flutterwave code)
+            '090405' => '090405', // Moniepoint MFB
+            '51229' => '090645',  // Nomba / Amucha MFB (Flutterwave code)
+            '090645' => '090645', // Nomba / Amucha MFB
             '999032' => '100004', // OPay
             '999992' => '100004', // OPay
             '100004' => '100004', // OPay
+            '327' => '100002',    // Paga (Flutterwave/CBN code)
+            '100002' => '100002', // Paga
             '999991' => '100033', // PalmPay
             '100033' => '100033', // PalmPay
+            '100039' => '100039', // Paystack-Titan
+            '51283' => '090497',  // Raven Bank (Flutterwave code)
+            '090497' => '090497', // Raven Bank
+            '090198' => '090198', // Renmoney MFB
+            '125' => '090175',    // Rubies MFB (Flutterwave code)
+            '090175' => '090175', // Rubies MFB
+            '51113' => '090286',  // Safe Haven MFB (Flutterwave code)
+            '090286' => '090286', // Safe Haven MFB
+            '51310' => '090325',  // Sparkle MFB (Flutterwave code)
+            '090325' => '090325', // Sparkle MFB
+            '566' => '090110',    // VFD MFB (Flutterwave code)
+            '090110' => '090110', // VFD MFB
         ];
 
         if (isset($map[$clean])) {

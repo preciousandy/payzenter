@@ -41,7 +41,7 @@ class SettlementAccounts extends Component
         $fintechs = [
             ['code' => '999032', 'name' => 'OPay (OPay Digital Services Limited)'],
             ['code' => '100033', 'name' => 'PalmPay (PalmPay Limited)'],
-            ['code' => '090551', 'name' => 'Moniepoint Microfinance Bank'],
+            ['code' => '090405', 'name' => 'Moniepoint Microfinance Bank'],
             ['code' => '090267', 'name' => 'Kuda Bank (Kuda Microfinance Bank)'],
         ];
 

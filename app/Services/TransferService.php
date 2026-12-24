@@ -63,15 +63,23 @@ class TransferService
   public static function mapToFlutterwaveBankCode(string $code): string
   {
     $clean = trim($code);
-    
-    // Map of PalmPay/Common codes to Flutterwave codes
+
+    // Map NIBSS / PalmPay 6-digit codes to Flutterwave resolve codes where they differ
     $map = [
         '999032' => '100004', // OPay
-        '090551' => '090405', // Moniepoint MFB
+        '999992' => '100004', // OPay
         '100004' => '100004', // OPay
-        '090405' => '090405', // Moniepoint MFB
+        '999991' => '100033', // PalmPay
         '100033' => '100033', // PalmPay
-        '090267' => '090267', // Kuda Bank
+        '090405' => '090405', // Moniepoint MFB
+        '090267' => '090267', // Kuda MFB
+        '090551' => '090551', // FairMoney MFB
+        '090286' => '090286', // Safe Haven MFB
+        '090645' => '090645', // Nomba / Amucha MFB
+        '100002' => '327',    // Paga
+        '100026' => '565',    // Carbon / One Finance
+        '090110' => '566',    // VFD MFB
+        '090175' => '125',    // Rubies MFB
     ];
 
     return $map[$clean] ?? $clean;
