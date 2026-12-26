@@ -87,7 +87,7 @@ class VirtualAccounts extends Component
             $bvnToUse = trim((string) ($user->bvn ?: ($user->merchantKyb->bvn ?? '')));
         }
         if ($bvnToUse === '') {
-            $bvnToUse = self::FALLBACK_BVN;
+            $bvnToUse = \App\Helpers\SettingHelper::getFallbackBvn();
         }
 
         $customerDetails = [

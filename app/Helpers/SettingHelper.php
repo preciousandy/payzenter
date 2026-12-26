@@ -64,6 +64,7 @@ class SettingHelper
   const FEATURE_PAYMENT_LINKS = 'feature_payment_links';
   const FEATURE_BANK_PAYOUT = 'feature_bank_payout';
   const DEFAULT_VIRTUAL_ACCOUNT_PROVIDER = 'default_virtual_account_provider';
+  const FALLBACK_BVN = 'fallback_bvn';
   const UDARA360_BASE_URL = 'udara360_base_url';
   const UDARA360_CLIENT_ID = 'udara360_client_id';
   const UDARA360_CLIENT_SECRET = 'udara360_client_secret';
@@ -150,5 +151,13 @@ class SettingHelper
   public static function isBankPayoutFeatureEnabled(): bool
   {
     return filter_var(self::get(self::FEATURE_BANK_PAYOUT, '1'), FILTER_VALIDATE_BOOLEAN);
+  }
+
+  public static function getFallbackBvn(): string
+  {
+    $raw = (string) self::get(self::FALLBACK_BVN, '22212345678');
+    $digits = preg_replace('/\D/', '', $raw);
+
+    return strlen($digits) === 11 ? $digits : '22212345678';
   }
 }

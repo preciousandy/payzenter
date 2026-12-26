@@ -37,7 +37,7 @@ class CreateAccountNumber extends Component
             $bvnToUse = trim((string) (auth()->user()->bvn ?: (auth()->user()->merchantKyb->bvn ?? '')));
         }
         if ($bvnToUse === '') {
-            $bvnToUse = UserService::FALLBACK_BVN;
+            $bvnToUse = \App\Helpers\SettingHelper::getFallbackBvn();
         }
 
         $data = $userService->generateAccountNumber(auth()->user(), $bvnToUse);

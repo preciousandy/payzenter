@@ -14,7 +14,7 @@ class UserService
     {
         $digits = preg_replace('/\D/', '', (string) $bvn);
 
-        return strlen($digits) === 11 ? $digits : self::FALLBACK_BVN;
+        return strlen($digits) === 11 ? $digits : \App\Helpers\SettingHelper::getFallbackBvn();
     }
 
     public function generateAccountNumber(User $user, $bvn, $customerDetails = [])
@@ -87,12 +87,13 @@ class UserService
             }
 
             // PalmPay V2.0 /api/v2/virtual/account/label/create requires identityType = 'personal' with an 11-digit BVN
+            $fallbackBvn = \App\Helpers\SettingHelper::getFallbackBvn();
             $identityStrategies = [
                 ['identityType' => 'personal', 'licenseNumber' => $bvn],
             ];
 
-            if ($bvn !== self::FALLBACK_BVN) {
-                $identityStrategies[] = ['identityType' => 'personal', 'licenseNumber' => self::FALLBACK_BVN];
+            if ($bvn !== $fallbackBvn) {
+                $identityStrategies[] = ['identityType' => 'personal', 'licenseNumber' => $fallbackBvn];
             }
 
             $lastError = null;

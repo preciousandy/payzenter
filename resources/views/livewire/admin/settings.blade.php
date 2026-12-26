@@ -395,6 +395,20 @@
             </div>
         </div>
 
+        <div class="border-t border-gray-100 pt-4">
+            <x-input-label value="Fallback BVN (Used Only for Virtual Account Generation When User Has No BVN)" class="font-semibold text-gray-800" />
+            <p class="text-xs text-gray-500 mb-2">Update this 11-digit BVN anytime. It is only used when generating virtual accounts for users who did not submit their own BVN.</p>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 max-w-xl">
+                <div class="w-full sm:flex-1">
+                    <x-text-input wire:model.defer="fallback_bvn" type="text" inputmode="numeric" maxlength="11" placeholder="Enter 11-digit fallback BVN" class="w-full text-sm font-mono" />
+                    <x-input-error :messages="$errors->get('fallback_bvn')" class="mt-1" />
+                </div>
+                <button type="button" wire:click="saveFallbackBvn" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0">
+                    Update Fallback BVN
+                </button>
+            </div>
+        </div>
+
         <!-- Udara360 API Credentials & Configuration -->
         <div class="border-t border-gray-100 pt-4 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

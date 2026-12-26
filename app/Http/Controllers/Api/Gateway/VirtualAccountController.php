@@ -70,8 +70,8 @@ class VirtualAccountController extends Controller
         $phone = $request->input('phone');
         $merchantRef = $phone; // Use phone as the unique reference for the merchant's customer
         
-        // Use submitted BVN if provided, otherwise fall back to 22212345678 for account number generation
-        $bvn = $request->filled('bvn') ? trim((string) $request->input('bvn')) : UserService::FALLBACK_BVN;
+        // Use submitted BVN if provided, otherwise fall back to Admin Settings fallback BVN
+        $bvn = $request->filled('bvn') ? trim((string) $request->input('bvn')) : \App\Helpers\SettingHelper::getFallbackBvn();
 
         // Check if this phone number already has an account for this specific provider & merchant
         $existing = VirtualAccount::where('user_id', $user->id)

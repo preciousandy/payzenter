@@ -21,6 +21,7 @@ class Settings extends Component
     public $enable_hopepsb = true;
     public $enable_paystack_card = true;
     public $default_va_provider = 'palmpay';
+    public $fallback_bvn = '22212345678';
 
     // Payment Features Control (Turn ON / OFF)
     public $feature_virtual_account = true;
@@ -136,6 +137,11 @@ class Settings extends Component
         );
 
         Setting::firstOrCreate(
+            ['key' => SettingHelper::FALLBACK_BVN],
+            ['value' => '22212345678', 'type' => SettingHelper::TYPE_FIXED]
+        );
+
+        Setting::firstOrCreate(
             ['key' => SettingHelper::UDARA360_BASE_URL],
             ['value' => env('UDARA360_BASE_URL', 'https://openapi.udara360.io'), 'type' => SettingHelper::TYPE_FIXED]
         );
@@ -228,6 +234,7 @@ class Settings extends Component
         $this->enable_hopepsb = SettingHelper::isHopePsbEnabled();
         $this->enable_paystack_card = (bool) Setting::where('key', SettingHelper::ENABLE_PAYSTACK_CARD)->value('value', '1');
         $this->default_va_provider = (string) Setting::where('key', SettingHelper::DEFAULT_VIRTUAL_ACCOUNT_PROVIDER)->value('value', 'palmpay');
+        $this->fallback_bvn = SettingHelper::getFallbackBvn();
 
         $this->feature_virtual_account = SettingHelper::isVirtualAccountFeatureEnabled();
         $this->feature_dynamic_checkout = SettingHelper::isDynamicCheckoutFeatureEnabled();
@@ -391,6 +398,22 @@ class Settings extends Component
         $this->alert('success', 'Setting added');
     }
 
+    public function saveFallbackBvn(): void
+    {
+        $this->validate([
+            'fallback_bvn' => 'required|digits:11',
+        ]);
+
+        Setting::updateOrCreate(
+            ['key' => SettingHelper::FALLBACK_BVN],
+            ['value' => trim((string) $this->fallback_bvn), 'type' => SettingHelper::TYPE_FIXED]
+        );
+
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->reloadSettings();
+        $this->alert('success', 'Fallback BVN updated to ' . trim((string) $this->fallback_bvn) . '.');
+    }
+
     public function saveGatewaySettings()
     {
         $this->validate([
@@ -400,6 +423,7 @@ class Settings extends Component
             'enable_hopepsb' => 'boolean',
             'enable_paystack_card' => 'boolean',
             'default_va_provider' => 'required|in:palmpay,udara360,hopepsb,flutterwave',
+            'fallback_bvn' => 'required|digits:11',
             'udara360_client_id' => 'nullable|string|max:255',
             'udara360_client_secret' => 'nullable|string|max:255',
             'udara360_base_url' => 'nullable|url|max:255',
@@ -457,6 +481,11 @@ class Settings extends Component
         Setting::updateOrCreate(
             ['key' => SettingHelper::DEFAULT_VIRTUAL_ACCOUNT_PROVIDER],
             ['value' => $this->default_va_provider, 'type' => SettingHelper::TYPE_FIXED]
+        );
+
+        Setting::updateOrCreate(
+            ['key' => SettingHelper::FALLBACK_BVN],
+            ['value' => trim((string) $this->fallback_bvn), 'type' => SettingHelper::TYPE_FIXED]
         );
 
         Setting::updateOrCreate(
