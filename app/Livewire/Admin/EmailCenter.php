@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Mail\UsersMessageMail;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
@@ -28,9 +29,20 @@ class EmailCenter extends Component
             'message' => 'required|string',
         ]);
 
-        Mail::to($validated['to_email'])->send(new UsersMessageMail($validated['subject'], $validated['message']));
+        $email = trim((string) $validated['to_email']);
 
-        $this->alert('success', 'Email sent');
+        try {
+            Mail::to($email)->send(new UsersMessageMail($validated['subject'], $validated['message']));
+            $this->alert('success', 'Email sent successfully to ' . $email);
+        } catch (\Throwable $e) {
+            Log::error('EmailCenter single send failed', [
+                'email' => $email,
+                'subject' => $validated['subject'],
+                'error' => $e->getMessage(),
+            ]);
+
+            $this->alert('error', 'Failed to send email: ' . $e->getMessage());
+        }
     }
 
     public function sendBulk()
@@ -41,20 +53,58 @@ class EmailCenter extends Component
             'message' => 'required|string',
         ]);
 
-        $query = User::query()->whereNotNull('email');
+        @set_time_limit(300);
+
+        $query = User::query()
+            ->whereNotNull('email')
+            ->where('email', '!=', '');
+
         if ($validated['audience'] === 'merchants') {
             $query->whereNotNull('merchant_id');
         }
 
         $sent = 0;
-        $query->orderBy('id')->chunkById(100, function ($users) use (&$sent, $validated) {
+        $failed = 0;
+        $skipped = 0;
+        $lastError = null;
+        $seenEmails = [];
+
+        $query->orderBy('id')->chunkById(100, function ($users) use (&$sent, &$failed, &$skipped, &$lastError, &$seenEmails, $validated) {
             foreach ($users as $user) {
-                Mail::to($user->email)->send(new UsersMessageMail($validated['subject'], $validated['message']));
-                $sent++;
+                $email = strtolower(trim((string) $user->email));
+
+                if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || isset($seenEmails[$email])) {
+                    $skipped++;
+                    continue;
+                }
+
+                $seenEmails[$email] = true;
+
+                try {
+                    Mail::to($email)->send(new UsersMessageMail($validated['subject'], $validated['message']));
+                    $sent++;
+                } catch (\Throwable $e) {
+                    $failed++;
+                    $lastError = $e->getMessage();
+
+                    Log::warning('EmailCenter bulk recipient failed (continuing batch)', [
+                        'user_id' => $user->id,
+                        'email' => $email,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
         });
 
-        $this->alert('success', "Bulk email sent ({$sent} recipients)");
+        if ($sent > 0 && $failed === 0) {
+            $this->alert('success', "Bulk email sent successfully ({$sent} recipients).");
+        } elseif ($sent > 0 && $failed > 0) {
+            $this->alert('warning', "Bulk email finished: {$sent} sent, {$failed} failed (invalid/rejected addresses were skipped).");
+        } elseif ($failed > 0) {
+            $this->alert('error', "Bulk email failed ({$failed} failed). Error: " . \Illuminate\Support\Str::limit((string) $lastError, 140));
+        } else {
+            $this->alert('warning', 'No valid recipient emails found for the selected audience.');
+        }
     }
 
     public function render()
@@ -62,4 +112,3 @@ class EmailCenter extends Component
         return view('livewire.admin.email-center')->title('Email Center');
     }
 }
-
